@@ -147,7 +147,7 @@ export default function PharmacyModal() {
         ) : (
           <form onSubmit={submit} className="req-modal__form">
             <div className="req-drawer__head">
-              <h2>Pharmacy &amp; Institution Details</h2>
+              <h2>Pharmacy &amp; Hospital Details</h2>
               <button type="button" className="btn" onClick={() => setModalOpen(false)}>Close</button>
             </div>
             <p className="amuted" style={{ marginBottom: '1rem' }}>
@@ -177,7 +177,7 @@ export default function PharmacyModal() {
             )}
             <div className="eform__grid">
               <label className="fld">
-                <span>Pharmacy / Institution Name *</span>
+                <span>Pharmacy / Hospital Name *</span>
                 <input
                   required
                   maxLength={160}

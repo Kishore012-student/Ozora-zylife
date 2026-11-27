@@ -113,7 +113,7 @@ export function createPharmacyRouter(requireAuth) {
 
     const pharmacyName = String(body.pharmacyName || '').trim();
     if (!pharmacyName || !/^[A-Za-z\s.,'-]+$/.test(pharmacyName)) {
-      return res.status(400).json({ error: 'Pharmacy / Institution Name must contain letters only' });
+      return res.status(400).json({ error: 'Pharmacy / Hospital Name must contain letters only' });
     }
 
     const contactPerson = String(body.contactPerson || '').trim();

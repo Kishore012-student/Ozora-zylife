@@ -131,7 +131,7 @@ function buildPdfLayout(doc, enquiry, companyInfo) {
   doc.roundedRect(40, y, 275, 92, 5).fillAndStroke('#f6faf8', '#dce6e1');
   doc.roundedRect(325, y, 230.28, 92, 5).fillAndStroke('#f6faf8', '#dce6e1');
 
-  doc.font('NotoSans-Bold').fontSize(8).fillColor(PRIMARY).text('PHARMACY / INSTITUTION DETAILS', 50, y + 10);
+  doc.font('NotoSans-Bold').fontSize(8).fillColor(PRIMARY).text('PHARMACY / HOSPITAL DETAILS', 50, y + 10);
   const addr = enquiry.address || {};
   const fullAddr = [addr.street, addr.city, addr.state, addr.pincode].filter(Boolean).join(', ');
   doc.font('NotoSans').fontSize(8).fillColor(DARK)

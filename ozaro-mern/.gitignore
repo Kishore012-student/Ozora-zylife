@@ -1,5 +1,7 @@
 # Dependencies
 node_modules/
+.vite/
+client/.vite/
 
 # Build output (rebuild with `npm run build` before deploying)
 client/dist/
@@ -14,6 +16,10 @@ data/
 server/data/
 server/uploads/
 test-results/
+
+# Tests & test runner configurations
+tests/
+momentic.config.yaml
 
 # Logs
 *.log
