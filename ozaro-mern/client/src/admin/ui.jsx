@@ -54,23 +54,26 @@ export function Field({ label, hint, children, wide, count, max }) {
   );
 }
 
-export async function uploadFile(file) {
+export async function uploadFile(file, { fit } = {}) {
   const form = new FormData();
   form.append('file', file);
+  // fit=square → server pads the image onto a square canvas so product
+  // packshots never get cropped by the card's 1:1 frame.
+  if (fit) form.append('fit', fit);
   return api('/upload', { method: 'POST', form, auth: true });
 }
 
 const isPdf = f => /\.pdf($|\?)/i.test(f || '');
 
 /** Single image / file picker with upload + preview */
-export function FileInput({ value, onChange, accept = 'image/*', label = 'Upload image' }) {
+export function FileInput({ value, onChange, accept = 'image/*', label = 'Upload image', fit }) {
   const { toast } = useUi();
   const [busy, setBusy] = useState(false);
   const pick = async e => {
     const f = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
     setBusy(true);
-    try { const r = await uploadFile(f); onChange(r.url); toast('File uploaded'); }
+    try { const r = await uploadFile(f, { fit }); onChange(r.url); toast('File uploaded'); }
     catch (err) { toast(err.message, 'err'); }
     finally { setBusy(false); }
   };
@@ -89,7 +92,7 @@ export function FileInput({ value, onChange, accept = 'image/*', label = 'Upload
 }
 
 /** Multi-image gallery with upload, reorder and remove */
-export function Gallery({ value = [], onChange }) {
+export function Gallery({ value = [], onChange, fit }) {
   const { toast } = useUi();
   const [busy, setBusy] = useState(false);
   const add = async e => {
@@ -98,7 +101,7 @@ export function Gallery({ value = [], onChange }) {
     setBusy(true);
     try {
       const urls = [];
-      for (const f of files) urls.push((await uploadFile(f)).url);
+      for (const f of files) urls.push((await uploadFile(f, { fit })).url);
       onChange([...value, ...urls]); toast(`${urls.length} image${urls.length > 1 ? 's' : ''} uploaded`);
     } catch (err) { toast(err.message, 'err'); } finally { setBusy(false); }
   };

@@ -13,10 +13,15 @@ let lenis = null;
 const raf = t => lenis && lenis.raf(t * 1000);
 export function startLenis() {
   if (lenis || reduced) return lenis;
-  lenis = new Lenis({ duration: 1.15, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true });
+  lenis = new Lenis({
+    duration: 1.0,
+    easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    smoothWheel: true,
+    touchMultiplier: 1.5,
+  });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add(raf);
-  gsap.ticker.lagSmoothing(0);
+  gsap.ticker.lagSmoothing(500, 33);
   return lenis;
 }
 export function stopLenis() {

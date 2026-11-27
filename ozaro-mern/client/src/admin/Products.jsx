@@ -15,6 +15,7 @@ export function ProductList() {
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const list = useMemo(() => (items || []).filter(p => (!cat || p.category === cat) && p.name.toLowerCase().includes(q.toLowerCase())), [items, q, cat]);
+  const featuredCount = useMemo(() => (items || []).filter(p => p.featured).length, [items]);
 
   const remove = async p => {
     if (!(await confirm({ title: `Delete “${p.name}”?`, text: 'This removes the product from the website permanently.', ok: 'Delete', danger: true }))) return;
@@ -22,13 +23,25 @@ export function ProductList() {
     catch (e) { toast(e.message, 'err'); }
   };
   const toggle = async (p, patch) => {
+    if (patch.featured && !p.featured && featuredCount >= 5) {
+      toast('Maximum 5 products can be featured on the home page. Please unfeature another product first.', 'err');
+      return;
+    }
     try { await api(`/products/${p._id}`, { method: 'PUT', auth: true, body: patch }); load(); }
     catch (e) { toast(e.message, 'err'); }
   };
 
   return (
     <div>
-      <div className="ahead"><h1>Products</h1><Link className="abtn abtn--primary" to="/admin/products/new">+ Add product</Link></div>
+      <div className="ahead">
+        <div>
+          <h1>Products</h1>
+          <p className="amuted" style={{ margin: '0.25rem 0 0', fontSize: '0.85rem' }}>
+            Featured on home: <strong>{featuredCount} / 5</strong> max
+          </p>
+        </div>
+        <Link className="abtn abtn--primary" to="/admin/products/new">+ Add product</Link>
+      </div>
       <div className="afilters">
         <input className="ainp" placeholder="Search by product name" value={q} onChange={e => setQ(e.target.value)} aria-label="Search products" />
         <div style={{ minWidth: 200 }}>
@@ -209,7 +222,7 @@ export function ProductForm() {
           <section className="acard">
             <h2>Image gallery</h2>
             <p className="amuted">The first image is the main image. Use the arrows to reorder.</p>
-            <Gallery value={f.images} onChange={set('images')} />
+            <Gallery value={f.images} onChange={set('images')} fit="square" />
           </section>
           <section className="acard">
             <h2>Visibility</h2>
@@ -225,7 +238,10 @@ export function ProductForm() {
                 />
               </Field>
               <Field label="Display order" hint="Lower numbers show first"><input className="ainp" type="number" value={f.order} onChange={set('order')} /></Field>
-              <label className="acheck afld--wide"><input type="checkbox" checked={f.featured} onChange={set('featured')} /> Show in “Featured products” on the home page</label>
+              <label className="acheck afld--wide">
+                <input type="checkbox" checked={f.featured} onChange={set('featured')} />
+                Show in “Featured products” on the home page (Max 5)
+              </label>
             </div>
           </section>
         </div>

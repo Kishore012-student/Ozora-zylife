@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { gsap, ScrollTrigger, reduced, fine, startLenis, getLenis } from '../motion.js';
 import { TransCtx, TLink, useSite, waLink, telLink, mailLink, isPlaceholder } from '../site.jsx';
 import logoImg from '../assets/Ozora Zylife Horizontal Logo Transparent1.webp';
+import logomarkNotch from '../assets/Logomark-notch-white.webp';
 import logomarkImg from '../assets/Logomark.webp';
 import PremiumFooter from './PremiumFooter.jsx';
 import './PremiumFooter.css';
@@ -17,6 +18,7 @@ export default function Layout({ children }) {
   const location = useLocation();
   const navType = useNavigationType();
   const curtain = useRef(null), menuRef = useRef(null), navRef = useRef(null);
+  const dropletOverlay = useRef(null);
   const st = useRef({ first: true, covered: false, busy: false, pendingIntro: null });
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -36,17 +38,40 @@ export default function Layout({ children }) {
     return () => { clearTimeout(lenisTimer); t.kill(); };
   }, []);
 
+  /* Awwwards Droplet Ripple Bloom Transition Reveal */
   const revealCurtain = useCallback(intro => {
-    const panels = curtain.current?.querySelectorAll('i');
-    if (!panels || !panels.length) {
+    const overlay = dropletOverlay.current;
+    if (!overlay) {
       st.current.covered = false;
       st.current.busy = false;
       intro?.();
       return;
     }
-    gsap.timeline({ onComplete: () => { st.current.covered = false; st.current.busy = false; gsap.set(panels, { yPercent: 100 }); } })
-      .to([...panels].reverse(), { yPercent: -100, duration: 0.35, stagger: 0.04, ease: 'power2.inOut' })
-      .add(() => intro?.(), '-=.2');
+    const flood = overlay.querySelector('.droplet-flood');
+    const badge = overlay.querySelector('.droplet-badge');
+    const ripples = overlay.querySelectorAll('.droplet-ripple');
+
+    gsap.timeline({
+      onComplete: () => {
+        st.current.covered = false;
+        st.current.busy = false;
+        gsap.set(overlay, { display: 'none' });
+      }
+    })
+      .to(badge, {
+        scale: 1.08,
+        opacity: 0,
+        duration: 0.28,
+        ease: 'power2.in'
+      })
+      .to(flood, {
+        opacity: 0,
+        duration: 0.45,
+        ease: 'power2.out'
+      }, '-=0.15')
+      .add(() => {
+        intro?.();
+      }, '-=0.35');
   }, []);
 
   /* pages call this once their DOM + triggers are ready */
@@ -83,13 +108,27 @@ export default function Layout({ children }) {
     if (s.busy) return;
     if (reduced) { navigate(to); return; }
     s.busy = true;
-    const panels = curtain.current?.querySelectorAll('i');
-    if (!panels || !panels.length) {
+
+    const overlay = dropletOverlay.current;
+    if (!overlay) {
       navigate(to);
       s.busy = false;
       return;
     }
-    gsap.timeline({
+
+    const drop = overlay.querySelector('.droplet-single');
+    const ripples = overlay.querySelectorAll('.droplet-ripple');
+    const flood = overlay.querySelector('.droplet-flood');
+    const badge = overlay.querySelector('.droplet-badge');
+
+    // Reset overlay elements
+    gsap.set(overlay, { display: 'block', pointerEvents: 'all' });
+    gsap.set(drop, { y: -180, scaleY: 1.5, scaleX: 0.8, opacity: 1 });
+    gsap.set(ripples, { scale: 0, opacity: 0.85 });
+    gsap.set(flood, { clipPath: 'circle(0% at 50% 50%)', opacity: 1 });
+    gsap.set(badge, { scale: 0.7, opacity: 0 });
+
+    const tl = gsap.timeline({
       onComplete: () => {
         s.covered = true;
         navigate(to);
@@ -97,8 +136,45 @@ export default function Layout({ children }) {
           if (s.covered) revealCurtain();
         }, 1500);
       }
+    });
+
+    // 1. Single emerald droplet falls into frame and strikes center
+    tl.to(drop, {
+      y: 0,
+      scaleY: 1,
+      scaleX: 1,
+      duration: 0.42,
+      ease: 'power3.in'
     })
-      .fromTo(panels, { yPercent: 100 }, { yPercent: 0, duration: 0.3, stagger: 0.04, ease: 'power2.inOut' });
+    // 2. Impact: droplet flattens into splash impact
+    .to(drop, {
+      scaleX: 2.2,
+      scaleY: 0.4,
+      opacity: 0,
+      duration: 0.12,
+      ease: 'power2.out'
+    })
+    // 3. Blooms into concentric ripples
+    .to(ripples, {
+      scale: 3.5,
+      opacity: 0,
+      stagger: 0.08,
+      duration: 0.65,
+      ease: 'power2.out'
+    }, '-=0.08')
+    // 4. Emerald colour floods outward from impact point
+    .to(flood, {
+      clipPath: 'circle(150% at 50% 50%)',
+      duration: 0.55,
+      ease: 'power3.inOut'
+    }, '-=0.55')
+    // 5. Ozora pharmaceutical badge blooms gently in center
+    .to(badge, {
+      scale: 1,
+      opacity: 1,
+      duration: 0.35,
+      ease: 'back.out(1.4)'
+    }, '-=0.35');
   }, [location.pathname, navigate, revealCurtain]);
 
   /* reset scroll on every route change */
@@ -133,17 +209,23 @@ export default function Layout({ children }) {
 
   return (
     <TransCtx.Provider value={ctx}>
-      {/* Liquid-glass refraction filter — warps the navbar backdrop like real glass */}
-      <svg className="nav-liquid-defs" aria-hidden="true" focusable="false" width="0" height="0">
-        <filter id="nav-liquid" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency="0.009 0.014" numOctaves="2" seed="8" result="warp">
-            <animate attributeName="baseFrequency" dur="20s" values="0.009 0.014;0.013 0.009;0.009 0.014" repeatCount="indefinite" />
-          </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" in2="warp" scale="6" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </svg>
-
-      <div className="curtain" ref={curtain} aria-hidden="true"><i /><i /></div>
+      {/* Awwwards Droplet Ripple Bloom Page Transition */}
+      <div className="droplet-transition-overlay" ref={dropletOverlay} aria-hidden="true">
+        <div className="droplet-flood" />
+        <div className="droplet-center-stage">
+          <div className="droplet-single" />
+          <div className="droplet-ripple r1" />
+          <div className="droplet-ripple r2" />
+          <div className="droplet-ripple r3" />
+          <div className="droplet-badge">
+            <img src={logomarkNotch} alt="Ozora Logomark" className="droplet-badge-mark" />
+            <div className="droplet-badge-name">
+              <span className="droplet-brand-ozora">OZORA</span>
+              <span className="droplet-brand-zylife">ZYLIFE</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <header className="nav" ref={navRef}>
         <TLink to="/" className="brand" aria-label="Ozora Zylife home">

@@ -40,3 +40,7 @@ protected_certificate_viewer.png
 # OS files
 .DS_Store
 Thumbs.db
+.vscode/
+tests/
+test-results/
+momentic.config.yaml

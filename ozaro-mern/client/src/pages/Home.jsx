@@ -19,6 +19,7 @@ export default function Home() {
   const close = head.length > 1 ? head[head.length - 1] : '';
 
   useLayoutEffect(() => {
+    if (!featured) return;
     const el = root.current;
     if (!el) return;
     const heroEl = el.querySelector('.hero');
@@ -43,7 +44,7 @@ export default function Home() {
         gsap.set(heroWords, { yPercent: 110 });
         gsap.set(meta, { opacity: 0, y: 20 });
         const mm = gsap.matchMedia();
-        /* hero scrub */
+        /* 1. HERO SCRUB */
         mm.add({ desk: '(min-width: 901px)', mob: '(max-width: 900px)' }, ({ conditions: { desk } }) => {
           S.shiftX = desk ? 1.60 : 0;
           const b1 = heroEl.querySelectorAll('.hero__b1'), b2 = heroEl.querySelector('.hero__b2'), b3 = heroEl.querySelector('.hero__b3');
@@ -63,16 +64,37 @@ export default function Home() {
             .to({}, { duration: 0.1 }, 0.9);
         });
 
-        /* range panels: clip reveal + parallax */
+        /* 2. RANGE PANELS: clip reveal + parallax */
         el.querySelectorAll('.range__panel').forEach((p, i) => {
           gsap.fromTo(p, { clipPath: 'inset(100% 0 0 0 round 24px)' }, { clipPath: 'inset(0% 0 0 0 round 24px)', duration: 1.5, delay: i * 0.12, ease: 'expo.out', scrollTrigger: { trigger: '.range__grid', start: 'top 85%' } });
           gsap.fromTo(p.querySelector('img'), { yPercent: -8, scale: 1.2 }, { yPercent: 8, scale: 1.1, ease: 'none', scrollTrigger: { trigger: p, scrub: true } });
         });
 
-        /* why rows */
+        /* 3. FEATURED PRODUCTS: pinned horizontal track in natural top-to-bottom order */
+        mm.add('(min-width: 901px)', () => {
+          const sec = el.querySelector('.feat'), track = sec?.querySelector('.feat__track');
+          if (!sec || !track) return;
+          const dist = () => Math.max(0, track.scrollWidth - window.innerWidth);
+          if (dist() < 40) return;
+          const tw = gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: () => `+=${dist()}`, pin: true, scrub: 1, invalidateOnRefresh: true } });
+          gsap.to(sec.querySelector('.feat__bar i'), { scaleX: 1, ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: () => `+=${dist()}`, scrub: true } });
+          sec.querySelectorAll('.pcard').forEach(card => {
+            gsap.from(card.querySelector('.pcard__img'), { clipPath: 'inset(0 0 0 100% round 18px)', duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: card, containerAnimation: tw, start: 'left 90%' } });
+          });
+        });
+        mm.add('(max-width: 900px)', () => {
+          const track = el.querySelector('.feat__track');
+          if (track) {
+            gsap.set(track, { clearProps: 'transform,x' });
+            track.scrollLeft = 0;
+          }
+          gsap.from(el.querySelectorAll('.feat .pcard'), { y: 60, opacity: 0, stagger: 0.1, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.feat__track', start: 'top 85%' } });
+        });
+
+        /* 4. WHY ROWS */
         gsap.from(el.querySelectorAll('.area'), { y: 60, opacity: 0, stagger: 0.08, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.areas__list', start: 'top 85%' } });
 
-        /* certification iris */
+        /* 5. CERTIFICATION IRIS (Created AFTER .feat pin so pin-spacers are in exact DOM sequence) */
         mm.add('(min-width: 901px)', () => {
           /* Desktop: pinned scroll-scrub expand */
           gsap.timeline({
@@ -117,7 +139,7 @@ export default function Home() {
             .to('.plant__copy', { opacity: 1, y: 0, duration: 0.5 }, 0.5);
         });
 
-        /* marquee linked to scroll velocity */
+        /* 6. MARQUEE */
         const mq = el.querySelector('.js-mq');
         const loop = gsap.to(mq, { xPercent: -33.333, duration: 24, ease: 'none', repeat: -1 });
         ScrollTrigger.create({ start: 0, end: 'max', onUpdate: self => {
@@ -143,33 +165,6 @@ export default function Home() {
       });
     });
     return () => { disposed = true; clearTimeout(heroTimer); ctx.revert(); three?.destroy(); unFloat(); };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Featured track animations setup when featured items arrive
-  useLayoutEffect(() => {
-    if (!featured || !root.current) return;
-    const el = root.current;
-    const mm = gsap.matchMedia();
-    mm.add('(min-width: 901px)', () => {
-      const sec = el.querySelector('.feat'), track = sec?.querySelector('.feat__track');
-      if (!sec || !track) return;
-      const dist = () => Math.max(0, track.scrollWidth - window.innerWidth);
-      if (dist() < 40) return;
-      const tw = gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: () => `+=${dist()}`, pin: true, scrub: 1, invalidateOnRefresh: true } });
-      gsap.to(sec.querySelector('.feat__bar i'), { scaleX: 1, ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: () => `+=${dist()}`, scrub: true } });
-      sec.querySelectorAll('.pcard').forEach(card => {
-        gsap.from(card.querySelector('.pcard__img'), { clipPath: 'inset(0 0 0 100% round 18px)', duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: card, containerAnimation: tw, start: 'left 90%' } });
-      });
-    });
-    mm.add('(max-width: 900px)', () => {
-      const track = el.querySelector('.feat__track');
-      if (track) {
-        gsap.set(track, { clearProps: 'transform,x' });
-        track.scrollLeft = 0;
-      }
-      gsap.from(el.querySelectorAll('.feat .pcard'), { y: 60, opacity: 0, stagger: 0.1, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.feat__track', start: 'top 85%' } });
-    });
-    return () => mm.revert();
   }, [featured]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const why = c.why || [];
@@ -229,7 +224,7 @@ export default function Home() {
             <p>{c.featuredIntro}</p>
           </div>
           <div className="feat__track">
-            {(featured || []).map(p => <ProductCard key={p._id} p={p} />)}
+            {(featured || []).map(p => <ProductCard key={p._id} p={p} badge="Best Selling" />)}
             <TLink to="/products" className="feat__more" data-cursor="All">
               <span className="label">Full range</span>
               <span className="feat__more-t">View all products <span className="arr">→</span></span>

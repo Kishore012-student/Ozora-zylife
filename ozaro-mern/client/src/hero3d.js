@@ -244,7 +244,7 @@ export function createHero(canvas, hero, extS) {
   canvas.addEventListener('webglcontextlost', onContextLost, false);
   canvas.addEventListener('webglcontextrestored', onContextRestored, false);
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob || lowEnd ? 1.25 : 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob ? 1.0 : (lowEnd ? 1.25 : 1.75)));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -268,11 +268,17 @@ export function createHero(canvas, hero, extS) {
                                 //  body project longer than the cap at certain angles)
   const stage = new THREE.Group(); scene.add(stage); // grounding, never pointer tilt
 
-  const CYAN = new THREE.Color('#00e5c8');
-  const CYAN_LIGHT = new THREE.Color('#5affea');
-  const GOLD = new THREE.Color('#ffaa22');
-  const GOLD_HOT = new THREE.Color('#ff7d00');
-  const GOLD_CORE = new THREE.Color('#ffd680');
+  // Reference Palette:
+  // - Strand 1: Mineral Teal / Emerald Green (#2f7864 / #3d937c)
+  // - Strand 2: Crisp Ceramic / Pearl White (#ffffff / #eef7f2)
+  // - Base Pair Rungs: Warm Amber / Gold (#f59e0b / #fbbf24 / #ea580c)
+  const TEAL_STRAND = new THREE.Color('#2f7864');
+  const TEAL_LIGHT = new THREE.Color('#3d937c');
+  const WHITE_STRAND = new THREE.Color('#ffffff');
+  const WHITE_SOFT = new THREE.Color('#eef7f2');
+  const AMBER_RUNG = new THREE.Color('#f59e0b');
+  const AMBER_HOT = new THREE.Color('#ea580c');
+  const AMBER_LIGHT = new THREE.Color('#fbbf24');
 
   /* ---------------- lighting ---------------- */
   const key = new THREE.DirectionalLight('#ffffff', 1.5);
@@ -455,14 +461,18 @@ export function createHero(canvas, hero, extS) {
       const Tan = new THREE.Vector3(-Math.sin(ang), rise / (bpCount * stepAngle * radius), Math.cos(ang)).normalize();
       const Bin = new THREE.Vector3().crossVectors(Tan, Nor).normalize();
 
-      // Primary phosphate node (scale 1.65, vibrant cyan)
-      addPoint(P, CYAN, 1.65);
+      // Strand 0 = Deep Mineral Teal/Green (#2f7864), Strand 1 = Crisp Ceramic White (#ffffff)
+      const primaryCol = s === 0 ? TEAL_STRAND : WHITE_STRAND;
+      const secCol     = s === 0 ? TEAL_LIGHT  : WHITE_SOFT;
+
+      // Primary phosphate node
+      addPoint(P, primaryCol, 1.65);
       // Ribose sugar atom A (outer ribose ring)
-      addPoint(P.clone().addScaledVector(Bin, 0.082).addScaledVector(Nor, 0.038), CYAN_LIGHT, 1.4);
+      addPoint(P.clone().addScaledVector(Bin, 0.082).addScaledVector(Nor, 0.038), secCol, 1.4);
       // Ribose sugar atom B (inner ribose ring)
-      addPoint(P.clone().addScaledVector(Bin, -0.075).addScaledVector(Nor, -0.032), CYAN, 1.35);
+      addPoint(P.clone().addScaledVector(Bin, -0.075).addScaledVector(Nor, -0.032), primaryCol, 1.35);
       // Phosphate oxygen bridge
-      addPoint(P.clone().addScaledVector(Tan, 0.07).addScaledVector(Nor, 0.045), CYAN_LIGHT, 1.25);
+      addPoint(P.clone().addScaledVector(Tan, 0.07).addScaledVector(Nor, 0.045), secCol, 1.25);
 
       // Intermediate linking bead to ensure complete continuous strand thickness
       if (j < bpCount - 1) {
@@ -470,13 +480,13 @@ export function createHero(canvas, hero, extS) {
         const yMid = (uNext - 0.5) * rise;
         const aMid = (j + 0.5) * stepAngle + s * phase;
         const Pmid = new THREE.Vector3(Math.cos(aMid) * radius, yMid, Math.sin(aMid) * radius);
-        addPoint(Pmid, CYAN, 1.5);
+        addPoint(Pmid, primaryCol, 1.5);
       }
     }
   }
 
   // 2. Base Pair Ladder Rungs (Connecting Strand 0 and Strand 1)
-  // Rungs span horizontally between the two helices with luminous amber/gold hydrogen bond cores
+  // Rungs span horizontally between the two helices with warm amber/orange spheres (matching reference)
   for (let j = 0; j < bpCount && helix.length < N; j++) {
     const u = j / (bpCount - 1);
     const y = (u - 0.5) * rise;
@@ -489,32 +499,27 @@ export function createHero(canvas, hero, extS) {
     const perp = new THREE.Vector3(-rungNorm.z, 0, rungNorm.x).normalize();
     const twist = (hash(j * 5 + 3) - 0.5) * 0.04;
 
-    // Rung atomic chain across the gap (6 core base atoms)
-    const fracs = [0.14, 0.28, 0.42, 0.58, 0.72, 0.86];
+    // Rung atomic chain across the gap (base pairs in amber/gold tones)
+    const fracs = [0.18, 0.34, 0.50, 0.66, 0.82];
     for (let fi = 0; fi < fracs.length; fi++) {
       const f = fracs[fi];
       const p = p1.clone().addScaledVector(rungNorm, f * rungLen);
       p.y += twist * (f - 0.5) * 2;
-      // Junction is cyan/light, outer rings are amber, core hydrogen bond is radiant gold
-      const col = (fi === 0 || fi === 5) ? CYAN_LIGHT : ((fi === 2 || fi === 3) ? GOLD_CORE : (fi === 1 ? GOLD : GOLD_HOT));
-      const sz = (fi === 2 || fi === 3) ? 1.5 : 1.35;
+      const col = (fi === 2) ? AMBER_LIGHT : ((fi === 1 || fi === 3) ? AMBER_RUNG : AMBER_HOT);
+      const sz = (fi === 2) ? 1.45 : 1.35;
       addPoint(p, col, sz);
     }
 
-    // Purine double-ring offset atom (Adenine/Guanine asymmetric ring structure from reference)
+    // Purine double-ring offset atom (asymmetric base pair cluster from reference)
     const purineSide = (j % 2 === 0);
     const purineF = purineSide ? 0.32 : 0.68;
     const purineP = p1.clone().addScaledVector(rungNorm, purineF * rungLen)
       .addScaledVector(perp, (purineSide ? 1 : -1) * 0.075);
     purineP.y += twist;
-    addPoint(purineP, GOLD, 1.3);
-
-    // Central hydrogen-bridge node
-    const midP = p1.clone().lerp(p2, 0.5);
-    addPoint(midP.clone().add(new THREE.Vector3(0, 0.035, 0)), GOLD_CORE, 1.45);
+    addPoint(purineP, AMBER_RUNG, 1.3);
   }
 
-  // 3. Groove Satellite Clusters (Fill out full organic macromolecular volume)
+  // 3. Groove Satellite Clusters
   let extraIter = 0;
   while (helix.length < N) {
     extraIter++;
@@ -530,8 +535,9 @@ export function createHero(canvas, hero, extS) {
       y + (hash(extraIter * 19) - 0.5) * 0.18,
       Math.sin(ang + (hash(extraIter * 11) - 0.5) * 0.3) * radGroove
     );
-    const isGold = hash(extraIter * 23.3) > 0.45;
-    addPoint(p, isGold ? GOLD : CYAN, 1.22);
+    const choice = hash(extraIter * 23.3);
+    const col = choice > 0.6 ? AMBER_RUNG : (choice > 0.3 ? TEAL_STRAND : WHITE_STRAND);
+    addPoint(p, col, 1.22);
   }
 
   for (let i = 0; i < N; i++) {
@@ -561,12 +567,13 @@ export function createHero(canvas, hero, extS) {
   const pPos = new Float32Array(P_COUNT * 3);
   const pCol = new Float32Array(P_COUNT * 3);
   const pData = [];
-  const cCyan = new THREE.Color('#00f0d0');
-  const cGold = new THREE.Color('#ffbe4a');
+  const cTeal = new THREE.Color('#2f7864');
+  const cWhite = new THREE.Color('#ffffff');
+  const cAmber = new THREE.Color('#f59e0b');
   for (let i = 0; i < P_COUNT; i++) {
     const u = (i / P_COUNT);
     const y0 = (u - 0.5) * (rise + 1.2);
-    const strandChoice = i % 3; // 0 = Strand 0 spiral, 1 = Strand 1 spiral, 2 = central core mist
+    const strandChoice = i % 3; // 0 = Strand 0 (teal), 1 = Strand 1 (white), 2 = central core mist (amber)
     const a0 = u * (bpCount - 1) * stepAngle + (strandChoice === 1 ? phase : (strandChoice === 2 ? phase * 0.5 : 0));
     const r0 = strandChoice === 2 ? (0.2 + Math.random() * 0.4) : (radius + (Math.random() - 0.5) * 0.35);
     const theta = a0 + (Math.random() - 0.5) * 0.6;
@@ -574,8 +581,7 @@ export function createHero(canvas, hero, extS) {
     pPos[i * 3] = Math.cos(theta) * r0;
     pPos[i * 3 + 1] = py;
     pPos[i * 3 + 2] = Math.sin(theta) * r0;
-    const isGold = (i % 2 === 0);
-    const c = (isGold ? cGold : cCyan).clone().multiplyScalar(1.3 + Math.random() * 0.7);
+    const c = (strandChoice === 0 ? cTeal : (strandChoice === 1 ? cWhite : cAmber)).clone().multiplyScalar(1.2 + Math.random() * 0.5);
     pCol[i * 3] = c.r; pCol[i * 3 + 1] = c.g; pCol[i * 3 + 2] = c.b;
     pData.push({ r0, u, strandChoice, speed: 0.15 + Math.random() * 0.35, thetaOffset: theta - a0, yOffset: py - y0 });
   }

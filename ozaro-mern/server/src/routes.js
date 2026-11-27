@@ -187,7 +187,10 @@ router.get('/products', wrap(async (req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
   }
   if (category && CATEGORIES.includes(category)) filter.category = category;
-  if (featured === '1') filter.featured = true;
+  if (featured === '1') {
+    filter.featured = true;
+    return res.json(await Product.find(filter).sort({ order: 1, createdAt: -1 }).limit(5).lean());
+  }
   if (q) filter.name = { $regex: escapeRe(q), $options: 'i' };
   res.json(await Product.find(filter).sort({ order: 1, createdAt: -1 }).lean());
 }));
@@ -202,11 +205,27 @@ router.get('/admin/products/:id', requireAuth, wrap(async (req, res) => {
   if (!p) return res.status(404).json({ error: 'Product not found' });
   res.json(p);
 }));
-router.post('/products', requireAuth, wrap(async (req, res) => res.status(201).json(await Product.create(pickProduct(req.body)))));
+router.post('/products', requireAuth, wrap(async (req, res) => {
+  const data = pickProduct(req.body);
+  if (data.featured) {
+    const featuredCount = await Product.countDocuments({ featured: true });
+    if (featuredCount >= 5) {
+      return res.status(400).json({ error: 'Maximum 5 products can be featured on the home page. Please unfeature another product first.' });
+    }
+  }
+  res.status(201).json(await Product.create(data));
+}));
 router.put('/products/:id', requireAuth, wrap(async (req, res) => {
   const p = await Product.findById(req.params.id);
   if (!p) return res.status(404).json({ error: 'Product not found' });
-  Object.assign(p, pickProduct(req.body)); await p.save(); res.json(p);
+  const data = pickProduct(req.body);
+  if (data.featured && !p.featured) {
+    const featuredCount = await Product.countDocuments({ featured: true, _id: { $ne: p._id } });
+    if (featuredCount >= 5) {
+      return res.status(400).json({ error: 'Maximum 5 products can be featured on the home page. Please unfeature another product first.' });
+    }
+  }
+  Object.assign(p, data); await p.save(); res.json(p);
 }));
 router.delete('/products/:id', requireAuth, wrap(async (req, res) => {
   const r = await Product.findByIdAndDelete(req.params.id);
@@ -320,10 +339,31 @@ const upload = multer({
   fileFilter: (req, file, cb) => cb(/^(image\/(png|jpe?g|webp|gif|avif)|application\/pdf)$/.test(file.mimetype) ? null : new Error('Only image or PDF files are allowed'), true),
 });
 
+/* Product packshots are shown inside 1:1 cards, so a wide or tall upload used
+   to get cropped by object-fit. With fit=square the image is rotated upright,
+   fitted inside a square canvas at its own resolution (never upscaled) and
+   padded transparently — the card then shows the whole pack, whatever the
+   source ratio is. Other uploads keep the old 2000px-inside behaviour. */
+const SQUARE_MAX = 1200;
+
+async function toWebp(buffer, { square = false } = {}) {
+  const { data, info } = await sharp(buffer).rotate().toBuffer({ resolveWithObject: true });
+  const pipeline = square
+    ? sharp(data).resize({
+        width: Math.min(SQUARE_MAX, Math.max(info.width, info.height)),
+        height: Math.min(SQUARE_MAX, Math.max(info.width, info.height)),
+        fit: 'contain',
+        background: { r: 255, g: 255, b: 255, alpha: 0 },
+      })
+    : sharp(data).resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true });
+  return pipeline.webp({ quality: 82, effort: 4 }).toBuffer();
+}
+
 router.post('/upload', requireAuth, upload.single('file'), wrap(async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file received' });
 
   const isPdf = req.file.mimetype === 'application/pdf';
+  const square = req.body?.fit === 'square';
   const baseName = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
 
   // If Cloudinary is configured, upload directly to Cloudinary cloud
@@ -332,13 +372,7 @@ router.post('/upload', requireAuth, upload.single('file'), wrap(async (req, res)
     let resourceType = isPdf ? 'raw' : 'image';
     let format = isPdf ? 'pdf' : 'webp';
 
-    if (!isPdf) {
-      uploadBuffer = await sharp(req.file.buffer)
-        .rotate()
-        .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 82, effort: 4 })
-        .toBuffer();
-    }
+    if (!isPdf) uploadBuffer = await toWebp(req.file.buffer, { square });
 
     const uploadPromise = new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
@@ -372,11 +406,7 @@ router.post('/upload', requireAuth, upload.single('file'), wrap(async (req, res)
   const filename = `${baseName}.webp`;
   const targetPath = path.join(UPLOAD_DIR, filename);
 
-  await sharp(req.file.buffer)
-    .rotate()
-    .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 82, effort: 4 })
-    .toFile(targetPath);
+  await fs.promises.writeFile(targetPath, await toWebp(req.file.buffer, { square }));
 
   res.status(201).json({ url: `uploads/${filename}`, type: 'image/webp' });
 }));
