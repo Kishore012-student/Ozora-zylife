@@ -1500,7 +1500,8 @@ h3 {
   .req-fab {
     top: auto;
     bottom: 24px;
-    right: 20px;
+    left: 20px;
+    right: auto;
     padding: 0.65rem 1rem;
     font-size: 0.82rem;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
