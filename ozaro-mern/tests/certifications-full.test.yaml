@@ -1,0 +1,15 @@
+fileType: momentic/test/v2
+id: certifications-page-full
+name: Certifications & Regulatory Licenses
+description: Verify official certifications, GMP, ISO, and license viewer
+steps:
+  - navigate:
+      url: http://localhost:8000/certifications
+  - scrollDown:
+      amount: 800
+  - assert:
+      that: "Certificate badges or credential cards are displayed"
+  - click:
+      on: "First certificate card or View Document button"
+  - assert:
+      that: "Document modal or protected certificate viewer opens"

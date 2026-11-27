@@ -67,99 +67,6 @@
   pointer-events: none;
 }
 
-/* Bird Feeding Lottie perched naturally on top right border of footer */
-.oz-footer-bird {
-  position: absolute;
-  top: 0;
-  right: clamp(-8rem, 8vw, 3rem);
-  transform: translateY(-75%);
-  width: clamp(120px, 14vw, 220px);
-  height: clamp(120px, 14vw, 220px);
-  pointer-events: auto; /* Active for hover & click interactions */
-  cursor: pointer;
-  z-index: 12;
-  filter: drop-shadow(0 8px 16px rgba(9, 44, 38, 0.25));
-}
-
-.oz-footer-bird__lottie {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-/* Organic Cloud-Shaped Chirp Speech Bubble */
-.oz-bird-bubble {
-  position: absolute;
-  bottom: 84%;
-  left: 50%;
-  transform: translateX(-58%) translateY(6px) scale(0.92);
-  background: #FCFEFF;
-  color: #092C26;
-  padding: 0.65rem 1.25rem 0.75rem;
-  /* Soft organic cloud silhouette with natural scalloped curves */
-  border-radius: 28px 24px 26px 20px / 24px 28px 20px 26px;
-  font-family: 'Switzer', -apple-system, sans-serif;
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.35;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  box-shadow: 
-    0 12px 28px -4px rgba(9, 44, 38, 0.28),
-    0 4px 12px rgba(0, 0, 0, 0.06),
-    0 0 0 1.5px rgba(0, 217, 139, 0.3);
-  transition: 
-    opacity 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
-    transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
-    visibility 0.26s;
-  z-index: 20;
-}
-
-.oz-bird-bubble.is-visible {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(-58%) translateY(0) scale(1);
-}
-
-/* Mini cloud puff trail / droplet pointer */
-.oz-bird-bubble__tip {
-  position: absolute;
-  top: 100%;
-  left: 62%;
-  transform: translateX(-50%) translateY(2px);
-  width: 10px;
-  height: 10px;
-  background: #FCFEFF;
-  border-radius: 50%;
-  box-shadow: 
-    0 2px 4px rgba(9, 44, 38, 0.15),
-    0 0 0 1px rgba(0, 217, 139, 0.25);
-}
-
-.oz-bird-bubble__tip::after {
-  content: '';
-  position: absolute;
-  top: 9px;
-  left: 2px;
-  width: 6px;
-  height: 6px;
-  background: #FCFEFF;
-  border-radius: 50%;
-  box-shadow: 
-    0 2px 3px rgba(9, 44, 38, 0.12),
-    0 0 0 1px rgba(0, 217, 139, 0.2);
-}
-
-.oz-bird-bubble__text {
-  display: inline-block;
-  background: linear-gradient(135deg, #092C26 0%, #175245 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
 /* Overlapping Top-Center Brand Logomark with Outline Cutout (Enlarged) */
 .oz-emblem-wrap {
   position: absolute;
@@ -570,33 +477,6 @@
 
   .oz-footer-outer--extra-top {
     padding-top: 145px;
-  }
-
-  /* Mobile: Birds placement & sizing */
-  .oz-footer-bird {
-    right: 0.30rem;                       /* 👈 MOBILE RIGHT/LEFT: kammi panna right corner-kku pogum */
-    transform: translateY(-75%);         /* 👈 MOBILE TOP/BOTTOM: -75% mela, -60% keela */
-    width: 115px;                        /* 👈 MOBILE SIZE: width */
-    height: 115px;                       /* 👈 MOBILE SIZE: height */
-  }
-
-  .oz-bird-bubble {
-    font-size: 0.74rem;
-    padding: 0.5rem 0.95rem;
-    white-space: normal;
-    max-width: 165px;
-    text-align: center;
-    bottom: 82%;
-    left: 40%;
-    transform: translateX(-50%) translateY(6px) scale(0.92);
-  }
-
-  .oz-bird-bubble.is-visible {
-    transform: translateX(-50%) translateY(0) scale(1);
-  }
-
-  .oz-bird-bubble__tip {
-    left: 50%;
   }
 
   .oz-footer-panel {

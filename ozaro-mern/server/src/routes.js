@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { Product, Content, Admin, Credential, Enquiry, CATEGORIES, FORMS, ENQUIRY_TYPES } from './models.js';
 import { CONTENT_DEFAULTS } from './defaults.js';
+import { createPharmacyRouter } from './pharmacyRoutes.js';
 
 const router = Router();
 const JWT_SECRET = () => process.env.JWT_SECRET || 'change-this-secret-in-production';
@@ -17,50 +18,148 @@ const pickFrom = fields => body => Object.fromEntries(fields.filter(k => body?.[
 const escapeRe = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /* ---------- auth ---------- */
-const loginAttempts = new Map(); // tracks failed attempts per IP: { count, lockUntil }
+// In-memory sliding window rate limiter for login attempts
+const loginAttempts = new Map(); // tracks: { attempts: [timestamp, ...], lockUntil: timestamp }
+const MAX_ATTEMPTS = 5;
+const WINDOW_MS = 15 * 60 * 1000; // 15 mins window
+const LOCKOUT_MS = 15 * 60 * 1000; // 15 mins lockout
+
+function getClientIp(req) {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (forwarded) {
+    return String(forwarded).split(',')[0].trim();
+  }
+  return req.ip || req.socket?.remoteAddress || 'unknown';
+}
 
 export function requireAuth(req, res, next) {
   const h = req.headers.authorization || '';
-  const token = h.startsWith('Bearer ') ? h.slice(7) : null;
+  const token = h.startsWith('Bearer ') ? h.slice(7).trim() : null;
   if (!token) return res.status(401).json({ error: 'Not authenticated' });
-  try { req.admin = jwt.verify(token, JWT_SECRET()); next(); }
-  catch { res.status(401).json({ error: 'Session expired, please log in again' }); }
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET());
+    req.admin = decoded;
+    next();
+  } catch (err) {
+    res.status(401).json({ error: 'Session expired, please log in again' });
+  }
 }
-const isAdmin = req => { try { const h = req.headers.authorization || ''; return !!jwt.verify(h.slice(7), JWT_SECRET()); } catch { return false; } };
+const isAdmin = req => {
+  try {
+    const h = req.headers.authorization || '';
+    if (!h.startsWith('Bearer ')) return false;
+    return !!jwt.verify(h.slice(7).trim(), JWT_SECRET());
+  } catch {
+    return false;
+  }
+};
 
 router.post('/auth/login', wrap(async (req, res) => {
-  const ip = req.ip || req.connection?.remoteAddress || 'unknown';
+  const ip = getClientIp(req);
   const now = Date.now();
-  const attempt = loginAttempts.get(ip) || { count: 0, lockUntil: 0 };
-
-  // Check if locked
-  if (attempt.lockUntil > now) {
-    const waitMins = Math.ceil((attempt.lockUntil - now) / 60000);
-    return res.status(429).json({ error: `Too many failed login attempts. Please try again after ${waitMins} minute${waitMins > 1 ? 's' : ''}.` });
+  let record = loginAttempts.get(ip);
+  if (!record) {
+    record = { attempts: [], lockUntil: 0 };
+    loginAttempts.set(ip, record);
   }
+
+  // Check if IP is currently locked out
+  if (record.lockUntil > now) {
+    const waitMins = Math.ceil((record.lockUntil - now) / 60000);
+    return res.status(429).json({
+      error: `Too many failed attempts. Login is locked for this IP. Please try again after ${waitMins} minute${waitMins > 1 ? 's' : ''}.`
+    });
+  }
+
+  // Clean up attempts older than WINDOW_MS
+  record.attempts = (record.attempts || []).filter(t => now - t < WINDOW_MS);
 
   const { email = '', password = '' } = req.body || {};
-  const admin = await Admin.findOne({ email: String(email).toLowerCase().trim() });
-  const isMatch = admin && (await bcrypt.compare(String(password), admin.passwordHash));
+  const cleanEmail = String(email).toLowerCase().trim();
+  const cleanPassword = String(password);
+
+  const admin = await Admin.findOne({ email: cleanEmail });
+  const isMatch = admin && (await bcrypt.compare(cleanPassword, admin.passwordHash));
 
   if (!admin || !isMatch) {
-    const newCount = (attempt.count || 0) + 1;
-    if (newCount >= 5) {
-      // Lock for 15 minutes
-      loginAttempts.set(ip, { count: 0, lockUntil: now + 15 * 60 * 1000 });
-      return res.status(429).json({ error: 'Too many failed login attempts. Account temporarily locked for 15 minutes.' });
-    } else {
-      loginAttempts.set(ip, { count: newCount, lockUntil: 0 });
-      return res.status(401).json({ error: `Invalid email or password. (${5 - newCount} attempt${5 - newCount > 1 ? 's' : ''} remaining)` });
+    record.attempts.push(now);
+    const failedCount = record.attempts.length;
+    if (failedCount >= MAX_ATTEMPTS) {
+      record.lockUntil = now + LOCKOUT_MS;
+      record.attempts = [];
+      return res.status(429).json({
+        error: 'Too many failed login attempts. Access locked for 15 minutes.'
+      });
     }
+    const remaining = MAX_ATTEMPTS - failedCount;
+    return res.status(401).json({
+      error: `Invalid email or password. (${remaining} attempt${remaining > 1 ? 's' : ''} remaining)`
+    });
   }
 
-  // Success: reset attempts
+  // Login successful -> clear tracking for this IP
   loginAttempts.delete(ip);
-  const token = jwt.sign({ id: admin._id, email: admin.email, name: admin.name }, JWT_SECRET(), { expiresIn: '12h' });
-  res.json({ token, admin: { email: admin.email, name: admin.name } });
+
+  // Issue JWT valid for 7 days
+  const token = jwt.sign(
+    { id: admin._id, email: admin.email, name: admin.name },
+    JWT_SECRET(),
+    { expiresIn: '7d' }
+  );
+
+  res.json({
+    token,
+    admin: { email: admin.email, name: admin.name }
+  });
 }));
-router.get('/auth/me', requireAuth, (req, res) => res.json({ admin: req.admin }));
+
+router.get('/auth/me', requireAuth, wrap(async (req, res) => {
+  const admin = await Admin.findById(req.admin.id).select('email name').lean();
+  if (!admin) return res.status(404).json({ error: 'Admin account not found' });
+  res.json({ admin });
+}));
+
+router.put('/auth/profile', requireAuth, wrap(async (req, res) => {
+  const { email = '', name = '', currentPassword = '' } = req.body || {};
+  const cleanEmail = String(email).toLowerCase().trim();
+  const cleanName = String(name).trim();
+
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return res.status(400).json({ error: 'Please enter a valid email address' });
+  }
+
+  const admin = await Admin.findById(req.admin.id);
+  if (!admin) return res.status(404).json({ error: 'Admin account not found' });
+
+  // Require current password for security verification when changing email
+  if (!currentPassword || !(await bcrypt.compare(String(currentPassword), admin.passwordHash))) {
+    return res.status(400).json({ error: 'Current password is required and must be correct to update email' });
+  }
+
+  // Check if another admin already uses this email
+  const existing = await Admin.findOne({ email: cleanEmail, _id: { $ne: admin._id } });
+  if (existing) {
+    return res.status(400).json({ error: 'This email is already in use by another account' });
+  }
+
+  admin.email = cleanEmail;
+  if (cleanName) admin.name = cleanName;
+  await admin.save();
+
+  // Issue new refreshed token with updated email
+  const token = jwt.sign(
+    { id: admin._id, email: admin.email, name: admin.name },
+    JWT_SECRET(),
+    { expiresIn: '7d' }
+  );
+
+  res.json({
+    ok: true,
+    token,
+    admin: { email: admin.email, name: admin.name }
+  });
+}));
+
 router.post('/auth/password', requireAuth, wrap(async (req, res) => {
   const { current, next: nextPw } = req.body || {};
   const admin = await Admin.findById(req.admin.id);
@@ -71,15 +170,22 @@ router.post('/auth/password', requireAuth, wrap(async (req, res) => {
 }));
 
 /* ---------- meta ---------- */
-router.get('/meta', (req, res) => res.json({ categories: CATEGORIES, forms: FORMS, enquiryTypes: ENQUIRY_TYPES }));
+router.get('/meta', (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+  res.json({ categories: CATEGORIES, forms: FORMS, enquiryTypes: ENQUIRY_TYPES });
+});
 
 /* ---------- products ---------- */
-const pickProduct = pickFrom(['name', 'category', 'shortDescription', 'description', 'composition', 'dosageForm', 'packSize', 'storage', 'prescription', 'images', 'featured', 'status', 'order']);
+const pickProduct = pickFrom(['name', 'category', 'shortDescription', 'description', 'composition', 'dosageForm', 'packSize', 'availableStrengths', 'availablePotencies', 'availableVariantSizes', 'storage', 'prescription', 'images', 'featured', 'status', 'order']);
 
 router.get('/products', wrap(async (req, res) => {
   const { category, featured, q } = req.query;
   const filter = {};
-  if (!(req.query.all === '1' && isAdmin(req))) filter.status = 'published';
+  const adminReq = req.query.all === '1' && isAdmin(req);
+  if (!adminReq) {
+    filter.status = 'published';
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  }
   if (category && CATEGORIES.includes(category)) filter.category = category;
   if (featured === '1') filter.featured = true;
   if (q) filter.name = { $regex: escapeRe(q), $options: 'i' };
@@ -161,11 +267,13 @@ router.delete('/enquiries/:id', requireAuth, wrap(async (req, res) => {
 /* ---------- page content ---------- */
 const CONTENT_KEYS = Object.keys(CONTENT_DEFAULTS);
 router.get('/content', wrap(async (req, res) => { // all pages in one call (used on boot)
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
   const docs = await Content.find({ key: { $in: CONTENT_KEYS } }).lean();
   res.json(Object.fromEntries(CONTENT_KEYS.map(k => [k, { ...CONTENT_DEFAULTS[k], ...(docs.find(d => d.key === k)?.data || {}) }])));
 }));
 router.get('/content/:key', wrap(async (req, res) => {
   if (!CONTENT_KEYS.includes(req.params.key)) return res.status(404).json({ error: 'Unknown page' });
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
   const doc = await Content.findOne({ key: req.params.key }).lean();
   res.json({ ...CONTENT_DEFAULTS[req.params.key], ...(doc?.data || {}), _updatedAt: doc?.updatedAt });
 }));
@@ -272,5 +380,7 @@ router.post('/upload', requireAuth, upload.single('file'), wrap(async (req, res)
 
   res.status(201).json({ url: `uploads/${filename}`, type: 'image/webp' });
 }));
+
+router.use(createPharmacyRouter(requireAuth));
 
 export default router;

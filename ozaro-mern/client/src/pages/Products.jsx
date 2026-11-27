@@ -5,14 +5,15 @@ import { useContent, useTransition, useSeo, Words, Btn } from '../site.jsx';
 import { api } from '../api.js';
 import ProductCard from '../components/ProductCard.jsx';
 import { CtaBand } from '../components/Layout.jsx';
+import { CATEGORIES } from '../constants.js';
 
-const TABS = ['All', 'Allopathy', 'Ayurveda'];
+const CAT_TABS = ['All', ...CATEGORIES];
 
 export default function Products() {
   const c = useContent('products');
   useSeo(c.seoTitle, c.seoDescription);
   const [params, setParams] = useSearchParams();
-  const cat = TABS.includes(params.get('category')) ? params.get('category') : 'All';
+  const cat = CAT_TABS.includes(params.get('category')) ? params.get('category') : 'All';
   const [q, setQ] = useState('');
   const [all, setAll] = useState(null);
   const root = useRef(null), grid = useRef(null), tabsRef = useRef(null);
@@ -22,7 +23,7 @@ export default function Products() {
 
   const list = useMemo(() => (all || []).filter(p =>
     (cat === 'All' || p.category === cat) && p.name.toLowerCase().includes(q.trim().toLowerCase())), [all, cat, q]);
-  const counts = useMemo(() => Object.fromEntries(TABS.map(t => [t, (all || []).filter(p => t === 'All' || p.category === t).length])), [all]);
+  const counts = useMemo(() => Object.fromEntries(CAT_TABS.map(t => [t, (all || []).filter(p => t === 'All' || p.category === t).length])), [all]);
 
   /* page setup */
   useLayoutEffect(() => {
@@ -79,7 +80,7 @@ export default function Products() {
         <div className="ptools">
           <div className="ptabs" role="tablist" aria-label="Filter by category" ref={tabsRef}>
             <span className="ptabs__ind" aria-hidden="true" />
-            {TABS.map(t => (
+            {CAT_TABS.map(t => (
               <button key={t} role="tab" aria-selected={cat === t} className={cat === t ? 'is-on' : ''} onClick={() => setCat(t)}>
                 {t} <sup>{counts[t] ?? ''}</sup>
               </button>

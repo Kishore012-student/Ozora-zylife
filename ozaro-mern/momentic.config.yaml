@@ -1,0 +1,29 @@
+name: ozaro-zylife
+defaultEnvironment: local
+include:
+  - "**/*.test.yaml"
+  - "**/*.module.yaml"
+fileFormat: v2
+parallel: auto
+gitMainBranch: main
+ai:
+  useMemory: true
+  failureRecovery: true
+  agentConfig:
+    locator: v5
+    assertion: v5
+    visual-assertion: v5
+    text-extraction: v3.0
+    failure-recovery: v2.1
+browser:
+  disableSecondaryCacheResolution: true
+advanced:
+  aiActionShorthand: true
+environments:
+  - name: local
+    baseUrl: http://localhost:8000/
+    envVariables:
+      ADMIN_EMAIL: admin@ozorazylife.com
+      ADMIN_PASSWORD: OzoraZylife@Admin2026!
+      MONGODB_URI: mongodb://localhost:27017/
+      ENQUIRY_ENCRYPTION_SECRET: 8f423a78c4a757a08415a60007fe675a93d789287865af08c8f117a4e7b03c16

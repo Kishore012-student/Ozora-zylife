@@ -19,18 +19,21 @@ export default function Home() {
   const close = head.length > 1 ? head[head.length - 1] : '';
 
   useLayoutEffect(() => {
-    if (!featured) return;
     const el = root.current;
+    if (!el) return;
     const heroEl = el.querySelector('.hero');
     // Scrub state is created here so every timeline starts immediately; three.js loads
     // as a lazy chunk and binds to the same state when it arrives (fast first paint on
     // slow mobile — the capsule intro plays on arrival). Keep in sync with makeHeroState.
     const S = { rotZ: -0.62, spin: 0, open: 0, burst: 0, helix: 0, ispin: 0, hz: 0, shiftY: 0, hide: 0, camZ: 7.2, shiftX: 0, intro: reduced ? 1 : 0 };
     let three = null, disposed = false;
-    import('../hero3d.js').then(({ createHero }) => {
-      if (disposed) return;
-      three = createHero(el.querySelector('#gl'), heroEl, S);
-    });
+    const loadHero3d = () => {
+      import('../hero3d.js').then(({ createHero }) => {
+        if (disposed) return;
+        three = createHero(el.querySelector('#gl'), heroEl, S);
+      });
+    };
+    const heroTimer = setTimeout(loadHero3d, 60);
     const heroWords = heroEl.querySelectorAll('.hero__title .wm > span');
     const meta = heroEl.querySelectorAll('.hero__meta > *');
 
@@ -42,7 +45,7 @@ export default function Home() {
         const mm = gsap.matchMedia();
         /* hero scrub */
         mm.add({ desk: '(min-width: 901px)', mob: '(max-width: 900px)' }, ({ conditions: { desk } }) => {
-          S.shiftX = desk ? 0.7 : 0;
+          S.shiftX = desk ? 1.60 : 0;
           const b1 = heroEl.querySelectorAll('.hero__b1'), b2 = heroEl.querySelector('.hero__b2'), b3 = heroEl.querySelector('.hero__b3');
           gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: heroEl, start: 'top top', end: desk ? '+=340%' : '+=230%', pin: true, scrub: 1, anticipatePin: 1 } })
             .to(heroEl.querySelector('.js-cue'), { scaleX: 1, duration: 0.2 }, 0)
@@ -66,33 +69,52 @@ export default function Home() {
           gsap.fromTo(p.querySelector('img'), { yPercent: -8, scale: 1.2 }, { yPercent: 8, scale: 1.1, ease: 'none', scrollTrigger: { trigger: p, scrub: true } });
         });
 
-        /* featured: horizontal pin on desktop */
-        mm.add('(min-width: 901px)', () => {
-          const sec = el.querySelector('.feat'), track = sec.querySelector('.feat__track');
-          const dist = () => Math.max(0, track.scrollWidth - window.innerWidth);
-          if (dist() < 40) return;
-          const tw = gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: () => `+=${dist()}`, pin: true, scrub: 1, invalidateOnRefresh: true } });
-          gsap.to(sec.querySelector('.feat__bar i'), { scaleX: 1, ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: () => `+=${dist()}`, scrub: true } });
-          sec.querySelectorAll('.pcard').forEach(card => {
-            gsap.from(card.querySelector('.pcard__img'), { clipPath: 'inset(0 0 0 100% round 18px)', duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: card, containerAnimation: tw, start: 'left 90%' } });
-          });
-        });
-        mm.add('(max-width: 900px)', () => {
-          gsap.from(el.querySelectorAll('.feat .pcard'), { y: 60, opacity: 0, stagger: 0.1, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.feat__track', start: 'top 85%' } });
-        });
-
         /* why rows */
         gsap.from(el.querySelectorAll('.area'), { y: 60, opacity: 0, stagger: 0.08, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.areas__list', start: 'top 85%' } });
 
         /* certification iris */
-        mm.add({ desk: '(min-width: 901px)', mob: '(max-width: 900px)' }, ({ conditions: { desk } }) => {
-          gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '.plant', start: 'top top', end: desk ? '+=160%' : '+=90%', pin: true, scrub: 1 } })
-            .fromTo('.plant__frame', { clipPath: desk ? 'inset(22% 30% 22% 30% round 24px)' : 'inset(25% 10% 25% 10% round 20px)' }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 0.7 }, 0)
+        mm.add('(min-width: 901px)', () => {
+          /* Desktop: pinned scroll-scrub expand */
+          gsap.timeline({
+            defaults: { ease: 'none' },
+            scrollTrigger: {
+              trigger: '.plant',
+              start: 'top top',
+              end: '+=160%',
+              pin: true,
+              anticipatePin: 1,
+              scrub: 1,
+              invalidateOnRefresh: true,
+            }
+          })
+            .fromTo('.plant__frame', { clipPath: 'inset(22% 30% 22% 30% round 24px)' }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 0.7 }, 0)
             .fromTo('.plant__frame img', { scale: 1.25 }, { scale: 1, duration: 0.7 }, 0)
             .to('.js-side-l', { xPercent: -140, opacity: 0, duration: 0.5 }, 0)
             .to('.js-side-r', { xPercent: 140, opacity: 0, duration: 0.5 }, 0)
-            .fromTo('.plant__copy', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.2 }, 0.65)
+            .fromTo('.plant__copy', { opacity: 0, y: 35 }, { opacity: 1, y: 0, duration: 0.25 }, 0.6)
             .to({}, { duration: 0.15 });
+        });
+
+        mm.add('(max-width: 900px)', () => {
+          /* Mobile: no pin — simple scroll-triggered expand to avoid glitch */
+          gsap.set('.plant__frame', { clipPath: 'inset(20% 8% 20% 8% round 20px)' });
+          gsap.set('.plant__frame img', { scale: 1.25 });
+          gsap.set('.plant__copy', { opacity: 0, y: 35 });
+          const tl = gsap.timeline({
+            defaults: { ease: 'expo.out' },
+            scrollTrigger: {
+              trigger: '.plant',
+              start: 'top 80%',
+              end: 'top 10%',
+              scrub: false,
+              toggleActions: 'play none none reverse',
+            }
+          });
+          tl.to('.plant__frame', { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 1 }, 0)
+            .to('.plant__frame img', { scale: 1, duration: 1 }, 0)
+            .to('.js-side-l', { xPercent: -140, opacity: 0, duration: 0.6 }, 0)
+            .to('.js-side-r', { xPercent: 140, opacity: 0, duration: 0.6 }, 0)
+            .to('.plant__copy', { opacity: 1, y: 0, duration: 0.5 }, 0.5);
         });
 
         /* marquee linked to scroll velocity */
@@ -120,7 +142,34 @@ export default function Home() {
           .to(meta, { opacity: 1, y: 0, stagger: 0.1, duration: 1, ease: 'expo.out' }, 0.6);
       });
     });
-    return () => { disposed = true; ctx.revert(); three?.destroy(); unFloat(); };
+    return () => { disposed = true; clearTimeout(heroTimer); ctx.revert(); three?.destroy(); unFloat(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Featured track animations setup when featured items arrive
+  useLayoutEffect(() => {
+    if (!featured || !root.current) return;
+    const el = root.current;
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 901px)', () => {
+      const sec = el.querySelector('.feat'), track = sec?.querySelector('.feat__track');
+      if (!sec || !track) return;
+      const dist = () => Math.max(0, track.scrollWidth - window.innerWidth);
+      if (dist() < 40) return;
+      const tw = gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: () => `+=${dist()}`, pin: true, scrub: 1, invalidateOnRefresh: true } });
+      gsap.to(sec.querySelector('.feat__bar i'), { scaleX: 1, ease: 'none', scrollTrigger: { trigger: sec, start: 'top top', end: () => `+=${dist()}`, scrub: true } });
+      sec.querySelectorAll('.pcard').forEach(card => {
+        gsap.from(card.querySelector('.pcard__img'), { clipPath: 'inset(0 0 0 100% round 18px)', duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: card, containerAnimation: tw, start: 'left 90%' } });
+      });
+    });
+    mm.add('(max-width: 900px)', () => {
+      const track = el.querySelector('.feat__track');
+      if (track) {
+        gsap.set(track, { clearProps: 'transform,x' });
+        track.scrollLeft = 0;
+      }
+      gsap.from(el.querySelectorAll('.feat .pcard'), { y: 60, opacity: 0, stagger: 0.1, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.feat__track', start: 'top 85%' } });
+    });
+    return () => mm.revert();
   }, [featured]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const why = c.why || [];
@@ -159,7 +208,7 @@ export default function Home() {
             <Words as="h2" text={c.rangeTitle} />
           </div>
           <div className="range__grid">
-            {[['Allopathy', c.allopathyText, c.allopathyImage], ['Ayurveda', c.ayurvedaText, c.ayurvedaImage]].map(([name, text, im]) => (
+            {[['Allopathy', c.allopathyText, c.allopathyImage], ['Ayurveda', c.ayurvedaText, c.ayurvedaImage], ['Personal Care', c.personalCareText, c.personalCareImage]].map(([name, text, im]) => (
               <TLink key={name} to={`/products?category=${name}`} className="range__panel" data-cursor="Explore">
                 <img src={img(im)} alt={`${name} range`} loading="lazy" />
                 <div className="range__copy">
@@ -205,7 +254,7 @@ export default function Home() {
             ))}
           </div>
         </section>
-        <div className="float-img" aria-hidden="true">{why.map((w, i) => <img key={i} src={img(w.image)} alt={w.title || 'Feature preview'} />)}</div>
+        <div className="float-img" aria-hidden="true">{why.map((w, i) => <img key={i} src={img(w.image)} alt={w.title || 'Feature preview'} loading="lazy" decoding="async" />)}</div>
 
         {/* CERTIFICATIONS STRIP */}
         <section className="plant" data-theme="dark">
@@ -219,7 +268,7 @@ export default function Home() {
         </section>
 
         <section className="marquee" data-theme="light" aria-hidden="true">
-          <div className="marquee__row js-mq">{[0, 1, 2].map(i => <span key={i}>Allopathy <i className="dot" /> Ayurveda <i className="dot" /></span>)}</div>
+          <div className="marquee__row js-mq">{[0, 1, 2].map(i => <span key={i}>Allopathy <i className="dot" /> Ayurveda <i className="dot" /> Personal Care <i className="dot" /></span>)}</div>
         </section>
 
         <CtaBand title={c.ctaTitle} text={c.ctaText}>

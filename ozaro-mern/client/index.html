@@ -16,10 +16,20 @@
     <meta property="og:description" content="Ozora Zylife offers a trusted range of Allopathy and Ayurveda medicines, made with care and backed by verified quality standards.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#277161">
-    <link rel="icon" type="image/svg+xml" href="./src/assets/Logomark121.webp" />
-    <link rel="preconnect" href="https://api.fontshare.com">
-    <link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600&f[]=switzer@400,500,600&display=swap"
-        rel="stylesheet">
+    <link rel="icon" type="image/webp" href="./src/assets/Logomark.webp" />
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+    <link rel="dns-prefetch" href="https://api.fontshare.com">
+    <link rel="dns-prefetch" href="https://cdn.fontshare.com">
+    <!-- Font loaded async to prevent render-blocking (310ms savings per Lighthouse) -->
+    <link rel="preload" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600&f[]=switzer@400,500,600&display=swap"
+        as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript>
+        <link href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600&f[]=switzer@400,500,600&display=swap"
+            rel="stylesheet">
+    </noscript>
+    <!-- Inline critical fonts fallback so text renders immediately with system fonts -->
+    <link rel="stylesheet" href="/critical.css">
     <script>window.__API_BASE__ = '__PORT_8000__';</script>
 </head>
 

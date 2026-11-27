@@ -1,0 +1,9 @@
+﻿*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:#fff;color:#000;font-family:system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+#root{min-height:100vh}
+:root{--white:#fff;--green:#277161;--orange:#f38021;--black:#000;--f-display:'Clash Display','Inter',system-ui,sans-serif;--f-text:'Switzer','Inter',system-ui,sans-serif;--t-hero:clamp(3.25rem,1.2rem + 7.6vw,9.75rem);--t-h2:clamp(2.5rem,1.5rem + 4.2vw,5.75rem);--t-h3:clamp(1.75rem,1.3rem + 1.8vw,2.75rem);--t-body:clamp(1rem,.96rem + .2vw,1.125rem);--t-label:.8125rem;--tr-tight:-0.035em;--lh-tight:.92;--gutter:clamp(1.25rem,4vw,4rem)}
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:.8rem var(--gutter);display:flex;justify-content:space-between;align-items:center;height:72px}
+.hero{position:relative;min-height:100dvh;min-height:100vh;display:flex;align-items:flex-end;overflow:hidden}
+.wm{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.2em;margin-bottom:-.2em}
+.wm>span{display:inline-block}

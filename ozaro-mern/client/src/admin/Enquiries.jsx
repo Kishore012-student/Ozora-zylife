@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useUi } from './ui.jsx';
+import CustomSelect from '../components/CustomSelect.jsx';
 
 const STATUSES = ['new', 'contacted', 'closed'];
 
@@ -43,7 +44,15 @@ export default function Enquiries() {
                 <td><button className="alink" onClick={() => setOpen(e)}>{e.name}</button>{e.business && <div className="amuted">{e.business}</div>}</td>
                 <td><a href={`tel:${e.phone}`}>{e.phone}</a><div><a href={`mailto:${e.email}`}>{e.email}</a></div></td>
                 <td>{e.type}</td><td>{e.product || '—'}</td>
-                <td><select className="ainp ainp--sm" value={e.status} onChange={ev => update(e, { status: ev.target.value })} aria-label="Status">{STATUSES.map(s => <option key={s}>{s}</option>)}</select></td>
+                <td style={{ minWidth: 140 }}>
+                  <CustomSelect
+                    size="sm"
+                    value={e.status}
+                    options={STATUSES}
+                    onChange={ev => update(e, { status: ev.target.value })}
+                    ariaLabel="Status"
+                  />
+                </td>
                 <td className="aact"><button className="abtn abtn--sm" onClick={() => setOpen(e)}>Open</button></td>
               </tr>
             ))}</tbody>

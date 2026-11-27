@@ -1,20 +1,32 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from './api.js';
+import { staticDefaults } from './defaultContent.js';
 
 /* ---------------- site content (loaded once from the API) ---------------- */
 const SiteCtx = createContext(null);
 export function SiteProvider({ children }) {
-  const [state, setState] = useState({ content: null, error: null });
+  const [state, setState] = useState(() => {
+    try {
+      const cached = localStorage.getItem('ozora_site_content');
+      if (cached) return { content: JSON.parse(cached), error: null };
+    } catch {}
+    return { content: staticDefaults, error: null };
+  });
+
   const load = useCallback(() => {
-    setState(s => ({ ...s, error: null }));
-    api('/content').then(content => setState({ content, error: null })).catch(error => setState({ content: null, error }));
+    api('/content')
+      .then(content => {
+        setState({ content, error: null });
+        try { localStorage.setItem('ozora_site_content', JSON.stringify(content)); } catch {}
+      })
+      .catch(error => setState(s => ({ ...s, error })));
   }, []);
   useEffect(load, [load]);
   return <SiteCtx.Provider value={{ ...state, reload: load }}>{children}</SiteCtx.Provider>;
 }
 export const useSite = () => useContext(SiteCtx);
-export const useContent = key => useContext(SiteCtx)?.content?.[key] || null;
+export const useContent = key => useContext(SiteCtx)?.content?.[key] || staticDefaults[key] || null;
 
 /* ---------------- page transitions ---------------- */
 export const TransCtx = createContext({ go: () => {}, pageReady: () => {} });
@@ -104,7 +116,13 @@ function setMetaTag(attrName, attrVal, contentVal) {
 export const isPlaceholder = v => !v || /\[.*\]/.test(v);
 export const digits = v => String(v || '').replace(/[^\d]/g, '');
 export function waLink(settings, text) {
-  const n = isPlaceholder(settings?.whatsapp) ? '' : digits(settings.whatsapp);
+  let n = isPlaceholder(settings?.whatsapp) ? '' : digits(settings.whatsapp);
+  // Ensure valid country code for WhatsApp link (India 91 if 10-digit number is provided)
+  if (n.length === 10) {
+    n = `91${n}`;
+  } else if (n.startsWith('0') && n.length === 11) {
+    n = `91${n.slice(1)}`;
+  }
   const msg = encodeURIComponent(text || settings?.whatsappMessage || 'Hello Ozora Zylife');
   return `https://wa.me/${n}?text=${msg}`;
 }

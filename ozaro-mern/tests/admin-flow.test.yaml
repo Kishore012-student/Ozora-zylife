@@ -1,0 +1,19 @@
+fileType: momentic/test/v2
+id: admin-login-dashboard
+name: Admin Panel - Login & Navigation
+description: Verify Admin authentication, dashboard statistics, product catalogue, and navigation
+steps:
+  - navigate:
+      url: http://localhost:8000/admin/login
+  - assert:
+      that: "Admin sign-in form with Email and Password inputs is visible"
+  - type:
+      on: "input[type='email']"
+      text: "admin@ozorazylife.com"
+  - type:
+      on: "input[type='password']"
+      text: "OzoraZylife@Admin2026!"
+  - click:
+      on: "Sign in button"
+  - assert:
+      that: "Admin dashboard with overview statistics or navigation sidebar is displayed"

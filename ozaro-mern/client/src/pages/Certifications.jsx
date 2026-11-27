@@ -79,7 +79,6 @@ function SecureDocModal({ doc, onClose }) {
       <div className="doc-modal__content" onClick={e => e.stopPropagation()}>
         <div className="doc-modal__header">
           <div className="doc-modal__title-group">
-            <span className="doc-modal__badge">Protected Document · View Only</span>
             <h3 className="doc-modal__title">{doc.title}</h3>
           </div>
           <button

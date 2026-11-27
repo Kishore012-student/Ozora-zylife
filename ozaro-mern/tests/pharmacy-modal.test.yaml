@@ -1,0 +1,29 @@
+fileType: momentic/test/v2
+id: pharmacy-modal-validation
+name: Pharmacy Requirement Modal & Validations
+description: Verify Quantity selection, opening Requirement Tray, navigating to Pharmacy Details modal, and field validations
+steps:
+  - navigate:
+      url: http://localhost:8000/products
+  - click:
+      on: "First '+ Add to Requirement' button"
+  - assert:
+      that: "Select Quantity dialog is open with quantity options"
+  - click:
+      on: "First quantity option button in the list"
+  - assert:
+      that: "Requirement List floating button with item count is visible"
+  - click:
+      on: "Requirement List floating button"
+  - assert:
+      that: "Pharmacy Requirement List drawer is open"
+  - click:
+      on: "Proceed to Pharmacy Details button"
+  - assert:
+      that: "Pharmacy & Institution Details modal is open"
+  - assert:
+      that: "Input field for Pharmacy / Institution Name is present"
+  - assert:
+      that: "Input field for Contact Person is present"
+  - assert:
+      that: "Input field for PIN Code is present"

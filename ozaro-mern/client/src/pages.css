@@ -169,6 +169,7 @@
   position: absolute;
   top: 14px;
   left: 14px;
+  z-index: 2;
   font-size: .75rem;
   letter-spacing: var(--tr-wide);
   text-transform: uppercase;
@@ -191,6 +192,11 @@
 .tag--ayur {
   background: var(--orange);
   color: var(--black)
+}
+
+.tag--care {
+  background: var(--black);
+  color: var(--white)
 }
 
 /* WhatsApp float */
@@ -482,31 +488,53 @@ body.menu-open .wa-float {
 /* ===== Product card ===== */
 .pcard {
   flex: none;
-  position: relative
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .pcard__link {
-  display: block
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .pcard__img {
   position: relative;
   aspect-ratio: 1/1;
-  border-radius: 18px;
+  border-radius: 14px;
   overflow: hidden;
   background: #fff;
-  border: 1px solid rgba(0, 0, 0, .08)
+  border: 1px solid rgba(0, 0, 0, .08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  flex-shrink: 0;
+}
+
+.pcard__link:hover .pcard__img {
+  border-color: rgba(66, 136, 123, 0.35);
+  box-shadow: 0 8px 24px rgba(24, 44, 37, 0.08);
 }
 
 .pcard__img img {
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: cover;
+  object-position: center;
   transition: transform 1.1s var(--ease)
 }
 
 .pcard__link:hover .pcard__img img {
-  transform: scale(1.07)
+  transform: scale(1.06)
 }
 
 .pcard__ph {
@@ -518,36 +546,60 @@ body.menu-open .wa-float {
 }
 
 .pcard__ph .dot {
-  width: 40px;
-  height: 40px
+  width: 32px;
+  height: 32px
 }
 
 .pcard__body {
-  padding-top: 1.1rem
+  padding-top: 0.75rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
 }
 
 .pcard__name {
-  font-size: clamp(1.25rem, 1rem + .8vw, 1.75rem);
+  font-size: clamp(0.95rem, 0.85rem + 0.35vw, 1.15rem);
   letter-spacing: var(--tr-snug);
-  line-height: 1.1
+  line-height: 1.25;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.5em;
 }
 
 .pcard__meta {
-  margin-top: .35rem;
+  margin-top: .25rem;
   opacity: .7;
-  font-size: .95rem
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 1.2em;
 }
 
 .pcard__cta {
   display: inline-flex;
-  gap: .5rem;
-  margin-top: 1rem;
-  font-size: var(--t-label);
+  align-items: center;
+  gap: .35rem;
+  margin-top: auto;
+  padding-top: .75rem;
+  padding-bottom: .45rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.72rem;
   letter-spacing: var(--tr-wide);
   text-transform: uppercase;
   font-weight: 600;
   position: relative;
-  padding-bottom: .25rem
+  align-self: flex-start;
+  width: fit-content;
+  line-height: 1.2;
 }
 
 .pcard__cta::after {
@@ -555,12 +607,12 @@ body.menu-open .wa-float {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 0.2rem;
   height: 1px;
   background: currentColor;
   transform: scaleX(.35);
   transform-origin: left;
-  transition: transform .6s var(--ease)
+  transition: transform .6s var(--ease);
 }
 
 .pcard__link:hover .pcard__cta::after {
@@ -637,7 +689,8 @@ body.menu-open .wa-float {
   display: inline-flex;
   border: 1px solid rgba(0, 0, 0, .2);
   border-radius: 999px;
-  padding: 4px
+  padding: 4px;
+  max-width: 100%;
 }
 
 .ptabs button {
@@ -646,6 +699,10 @@ body.menu-open .wa-float {
   padding: .75rem 1.4rem;
   border-radius: 999px;
   font-weight: 500;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
   transition: color .5s var(--ease)
 }
 
@@ -693,8 +750,29 @@ body.menu-open .wa-float {
 
 .pgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: clamp(1.5rem, 3vw, 2.5rem) clamp(1.25rem, 2vw, 2rem)
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.5rem 1rem;
+}
+
+@media (max-width: 1280px) {
+  .pgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem 0.85rem;
+  }
+}
+
+@media (max-width: 960px) {
+  .pgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem 0.75rem;
+  }
+}
+
+@media (max-width: 680px) {
+  .pgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 0.65rem;
+  }
 }
 
 .pempty {
@@ -725,35 +803,50 @@ body.menu-open .wa-float {
 
 .pd__grid {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: clamp(2rem, 5vw, 5rem);
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
   align-items: start
 }
 
 .pd__gallery {
   position: sticky;
-  top: 6rem
+  top: 6rem;
+  min-width: 0;
+  max-width: 480px;
+  width: 100%;
 }
 
 .pd__main {
   position: relative;
   aspect-ratio: 1/1;
-  border-radius: 24px;
+  border-radius: 20px;
   overflow: hidden;
   background: var(--white);
-  border: 1px solid rgba(0, 0, 0, .08)
+  border: 1px solid rgba(0, 0, 0, .08);
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 .pd__main img {
   width: 100%;
   height: 100%;
-  object-fit: cover
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+  object-position: center
 }
 
 .pd__thumbs {
   display: flex;
   gap: .75rem;
-  margin-top: 1rem
+  margin-top: 1rem;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: .25rem
 }
 
 .pd__thumbs button {
@@ -763,7 +856,13 @@ body.menu-open .wa-float {
   overflow: hidden;
   border: 2px solid transparent;
   opacity: .6;
-  transition: opacity .4s, border-color .4s
+  transition: opacity .4s, border-color .4s;
+  flex: none;
+  background: var(--white);
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center
 }
 
 .pd__thumbs button.is-on,
@@ -775,22 +874,37 @@ body.menu-open .wa-float {
 .pd__thumbs img {
   width: 100%;
   height: 100%;
-  object-fit: cover
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center
+}
+
+.pd__info {
+  min-width: 0;
+  max-width: 100%
 }
 
 .pd__info h1 {
-  font-size: 3.8rem;
+  font-size: clamp(2.2rem, 1.6rem + 2vw, 3.8rem);
   margin: 1.25rem 0 1.25rem;
-  line-height: 1
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  word-break: break-word
 }
 
 .pd__info .lede {
-  font-size: 1.3rem;
-  font-weight: 400
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-line
 }
 
 .pd__table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   margin-top: 2.5rem
 }
@@ -800,7 +914,9 @@ body.menu-open .wa-float {
   text-align: left;
   padding: 1rem 0;
   border-top: 1px solid rgba(0, 0, 0, .15);
-  vertical-align: top
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  word-break: break-word
 }
 
 .pd__table tr:last-child th,
@@ -809,27 +925,54 @@ body.menu-open .wa-float {
 }
 
 .pd__table th {
-  width: 38%;
+  width: 34%;
   font-size: var(--t-label);
   letter-spacing: var(--tr-wide);
   text-transform: uppercase;
   font-weight: 500;
-  padding-top: 1.15rem
+  padding-top: 1.15rem;
+  padding-right: .75rem
+}
+
+.pd__table td {
+  width: 66%;
+  white-space: pre-line;
+  line-height: 1.5
 }
 
 .pd__btns {
   display: flex;
-  gap: .75rem;
+  gap: .65rem;
   flex-wrap: wrap;
-  margin-top: 2.5rem
+  align-items: center;
+  margin-top: 2rem;
+}
+
+.pd__btns .btn {
+  padding: 0.65rem 1.25rem;
+  font-size: 0.88rem;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+
+.pd__btns .btn .arr,
+.pd__btns .btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .pd__more {
   padding: clamp(3rem, 6vw, 5rem) var(--gutter) clamp(5rem, 9vw, 8rem);
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   gap: clamp(2rem, 5vw, 5rem);
   align-items: start
+}
+
+.pd__desc,
+.pd__note {
+  min-width: 0;
+  max-width: 100%
 }
 
 .pd__desc .label {
@@ -840,17 +983,33 @@ body.menu-open .wa-float {
   margin-top: 1rem
 }
 
+.pd__desc div {
+  min-width: 0;
+  max-width: 100%
+}
+
 .pd__desc div p {
-  font-size: 1.3rem;
-  line-height: 1.3;
-  letter-spacing: var(--tr-snug)
+  font-size: 1.2rem;
+  line-height: 1.6;
+  letter-spacing: var(--tr-snug);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-line
 }
 
 .pd__note {
   border: 1.5px solid var(--orange);
   border-radius: 18px;
   padding: 1.75rem;
-  position: relative
+  position: relative;
+  overflow-wrap: anywhere;
+  word-break: break-word
+}
+
+.pd__note p {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.5
 }
 
 .pd__note::before {
@@ -1832,25 +1991,6 @@ body.menu-open .wa-float {
   overflow: visible;
 }
 
-/* Bird feeding perched right on top of the contact details card border */
-.cside__bird-wrap {
-  position: absolute;
-  top: 0;
-  right: -1rem;
-  transform: translateY(690%);
-  width: clamp(170px, 18vw, 240px);
-  height: clamp(170px, 18vw, 240px);
-  pointer-events: none;
-  z-index: 5;
-  filter: drop-shadow(0 8px 14px rgba(9, 44, 38, 0.18));
-}
-
-.cside__bird-lottie {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
 .cdl div {
   padding: 1rem 0;
   border-bottom: 1px solid rgba(255, 255, 255, .25)
@@ -1982,6 +2122,56 @@ body.menu-open .wa-float {
   line-height: 1.1
 }
 
+.legal__contact-card {
+  margin-top: 2.5rem;
+  padding: 1.75rem;
+  background: #f8fbf9;
+  border: 1px solid #d4dfda;
+  border-radius: 12px;
+}
+.legal__contact-card h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #182c25;
+  margin-bottom: 0.35rem;
+}
+.legal__contact-card .amuted {
+  font-size: 0.88rem;
+  color: #62756e;
+  margin-bottom: 1.25rem;
+}
+.legal__contact-dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+}
+.legal__contact-dl dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #42887b;
+  margin-bottom: 0.25rem;
+}
+.legal__contact-dl dd {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #182c25;
+  word-break: break-word;
+}
+.legal__contact-dl dd a {
+  color: #182c25;
+  text-decoration: underline;
+  text-decoration-color: #9ab0a7;
+  text-underline-offset: 3px;
+  transition: color 0.2s, text-decoration-color 0.2s;
+}
+.legal__contact-dl dd a:hover {
+  color: #42887b;
+  text-decoration-color: #42887b;
+}
+
 /* ===== Responsive ===== */
 @media (max-width: 1100px) {
   .values__grid {
@@ -2026,29 +2216,49 @@ body.menu-open .wa-float {
   }
 
   .feat {
-    min-height: 0
+    min-height: 0;
+    padding: 4rem 0 3.5rem;
+    overflow-x: clip; /* clip (not hidden) so .feat__track can scroll independently */
   }
 
   .feat__head {
     flex-direction: column;
-    align-items: flex-start
+    align-items: flex-start;
+    margin-bottom: 1.75rem;
   }
 
   .feat__track {
-    width: auto;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem 1rem
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    gap: 1.25rem;
+    padding: 0.5rem var(--gutter) 1.5rem;
+    transform: none !important;
+  }
+  .feat__track::-webkit-scrollbar {
+    display: none;
   }
 
   .feat .pcard {
-    width: auto
+    flex: 0 0 min(76vw, 300px);
+    width: min(76vw, 300px);
+    scroll-snap-align: start;
   }
 
   .feat__more {
-    width: auto;
-    min-height: 220px;
-    grid-column: 1/-1
+    flex: 0 0 min(65vw, 260px);
+    width: min(65vw, 260px);
+    min-height: 280px;
+    scroll-snap-align: start;
+    border: 1px solid rgba(255, 255, 255, .4);
+    border-radius: 18px;
+    padding: 1.75rem;
   }
 
   .feat__bar {
@@ -2065,7 +2275,7 @@ body.menu-open .wa-float {
 
   .pd__grid,
   .pd__more {
-    grid-template-columns: 1fr
+    grid-template-columns: minmax(0, 1fr)
   }
 
   .pd__gallery {
@@ -2177,17 +2387,25 @@ body.menu-open .wa-float {
     grid-template-columns: 1fr
   }
 
-  .feat__track {
-    grid-template-columns: 1fr
-  }
-
   .ptabs {
     width: 100%;
-    justify-content: space-between
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    display: flex;
+    justify-content: flex-start;
+    gap: 2px;
+  }
+  .ptabs::-webkit-scrollbar {
+    display: none;
   }
 
   .ptabs button {
-    padding: .7rem 1rem
+    padding: .5rem .85rem;
+    font-size: .84rem;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .pgrid {
@@ -2196,11 +2414,14 @@ body.menu-open .wa-float {
   }
 
   .pcard__name {
-    font-size: 1.1rem
+    font-size: 1.05rem;
+    line-height: 1.25;
+    min-height: 2.5em;
   }
 
   .pcard__meta {
-    font-size: .85rem
+    font-size: .82rem;
+    min-height: 1.2em;
   }
 
   .tag {

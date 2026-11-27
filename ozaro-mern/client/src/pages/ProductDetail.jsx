@@ -4,6 +4,8 @@ import { gsap, reduced, revealLines, magnetic, themeTriggers } from '../motion.j
 import { useContent, useTransition, useSeo, Btn, TLink, waLink } from '../site.jsx';
 import { api, img } from '../api.js';
 import ProductCard from '../components/ProductCard.jsx';
+import { CATEGORIES, CATEGORY_TONE } from '../constants.js';
+import { useRequirement } from '../components/RequirementContext.jsx';
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -26,7 +28,7 @@ export default function ProductDetail() {
     const ctx = gsap.context(() => {
       if (!p) return;
       const intro = el.querySelectorAll('.pd__info > *');
-      if (!reduced) { gsap.set(intro, { y: 40, opacity: 0 }); gsap.set('.pd__main', { clipPath: 'inset(100% 0 0 0 round 24px)' }); }
+      if (!reduced) { gsap.set(intro, { y: 40, opacity: 0 }); gsap.set('.pd__main', { y: 20, opacity: 0 }); }
       revealLines(el.querySelector('.pd__more'));
       magnetic(el);
       themeTriggers(el);
@@ -35,9 +37,9 @@ export default function ProductDetail() {
     pageReady(() => ctx.add(() => {
       if (reduced || !p) return;
       gsap.timeline()
-        .to('.pd__main', { clipPath: 'inset(0% 0 0 0 round 24px)', duration: 1.4, ease: 'expo.out' })
-        .from('.pd__main img', { scale: 1.3, duration: 1.8, ease: 'expo.out' }, 0)
-        .to(el.querySelectorAll('.pd__info > *'), { y: 0, opacity: 1, stagger: 0.07, duration: 1, ease: 'expo.out' }, 0.15);
+        .to('.pd__main', { y: 0, opacity: 1, duration: 0.9, ease: 'expo.out', clearProps: 'all' })
+        .fromTo('.pd__main img', { opacity: 0 }, { opacity: 1, duration: 0.6, ease: 'power2.out', clearProps: 'all' }, 0.05)
+        .to(el.querySelectorAll('.pd__info > *'), { y: 0, opacity: 1, stagger: 0.07, duration: 1, ease: 'expo.out', clearProps: 'all' }, 0.15);
     }));
     return () => ctx.revert();
   }, [p, err]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -45,7 +47,15 @@ export default function ProductDetail() {
   const pick = i => {
     if (i === active) return;
     if (reduced || !mainImg.current) { setActive(i); return; }
-    gsap.to(mainImg.current, { opacity: 0, scale: 1.04, duration: 0.25, ease: 'power2.in', onComplete: () => { setActive(i); gsap.fromTo(mainImg.current, { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1, duration: 0.7, ease: 'expo.out' }); } });
+    gsap.to(mainImg.current, {
+      opacity: 0,
+      duration: 0.2,
+      ease: 'power2.in',
+      onComplete: () => {
+        setActive(i);
+        gsap.fromTo(mainImg.current, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: 'power2.out', clearProps: 'all' });
+      }
+    });
   };
 
   if (err) {
@@ -64,6 +74,10 @@ export default function ProductDetail() {
   const images = p.images?.length ? p.images : [];
   const rows = [['Composition', p.composition], ['Dosage form', p.dosageForm], ['Pack size', p.packSize], ['Storage', p.storage], ['Prescription', p.prescription]].filter(r => r[1]);
   const enquireTo = `/contact?type=${encodeURIComponent('Product enquiry')}&product=${encodeURIComponent(p.name)}`;
+
+  const req = useRequirement();
+  const canAdd = CATEGORIES.includes(p.category);
+  const existing = req?.items?.find(it => it.productId === p._id);
 
   return (
     <div ref={root}>
@@ -85,12 +99,33 @@ export default function ProductDetail() {
             )}
           </div>
           <div className="pd__info">
-            <span className={`tag tag--${p.category === 'Ayurveda' ? 'ayur' : 'allo'} tag--static`}>{p.category}</span>
+            <span className={`tag tag--${CATEGORY_TONE[p.category] || 'allo'} tag--static`}>{p.category}</span>
             <h1>{p.name}</h1>
             {p.shortDescription && <p className="lede">{p.shortDescription}</p>}
             <table className="pd__table"><tbody>{rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>
             <div className="pd__btns">
-              <Btn to={enquireTo} variant="solid">Enquire Now</Btn>
+              {canAdd && req && (
+                existing ? (
+                  <button
+                    type="button"
+                    className="btn btn--solid pd__req-btn is-added"
+                    onClick={() => req.openQtyPicker ? req.openQtyPicker(p) : req.setQtyPickerProduct(p)}
+                    aria-label={`Change quantity for ${p.name}`}
+                  >
+                    ✓ Added to Requirements ({existing.quantity}) ▾
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn--solid pd__req-btn"
+                    onClick={() => req.setQtyPickerProduct(p)}
+                    aria-label={`Add ${p.name} to Pharmacy Requirement List`}
+                  >
+                    + Add to Requirement
+                  </button>
+                )
+              )}
+              <Btn to={enquireTo} variant={canAdd && req ? 'warm' : 'solid'}>Enquire Now</Btn>
               <Btn href={waLink(settings, `Hello Ozora Zylife, I would like to know more about ${p.name}.`)}>Chat on WhatsApp</Btn>
             </div>
           </div>

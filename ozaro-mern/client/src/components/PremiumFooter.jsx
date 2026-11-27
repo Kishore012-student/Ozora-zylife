@@ -1,10 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { TLink, waLink, telLink, mailLink } from '../site.jsx';
 import { gsap, ScrollTrigger, reduced } from '../motion.js';
 import logomarkNotch from '../assets/Logomark-notch-white.webp';
-import birdFeedingAnimation from '../assets/lottie/bird-feeding.json';
 
 export default function PremiumFooter({ settings }) {
   const location = useLocation();
@@ -14,43 +12,6 @@ export default function PremiumFooter({ settings }) {
   const brandRef = useRef(null);
   const columnsRef = useRef(null);
   const stripRef = useRef(null);
-  const lottieInstanceRef = useRef(null);
-
-  // Bird Speech / Chirp Interactive State
-  const [bubbleActive, setBubbleActive] = useState(false);
-  const [chirpText, setChirpText] = useState('Care, made with integrity 🌿');
-
-  const chirps = [
-    'Care, made with integrity 🌿',
-    'Pure standards, verified quality ✨',
-    'Tweet! Hope you have a healthy day! 🕊️',
-    'Crafted with science & care 💚'
-  ];
-
-  const handleBirdMouseEnter = () => {
-    // Pick random charming chirp message
-    const next = chirps[Math.floor(Math.random() * chirps.length)];
-    setChirpText(next);
-    setBubbleActive(true);
-
-    // Speed up feeding peck excitement slightly on hover
-    if (lottieInstanceRef.current) {
-      try {
-        lottieInstanceRef.current.setSpeed(1.6);
-      } catch (err) {}
-    }
-  };
-
-  const handleBirdMouseLeave = () => {
-    setBubbleActive(false);
-
-    // Return to gentle natural speed
-    if (lottieInstanceRef.current) {
-      try {
-        lottieInstanceRef.current.setSpeed(1.0);
-      } catch (err) {}
-    }
-  };
 
   const year = new Date().getFullYear();
 
@@ -79,22 +40,6 @@ export default function PremiumFooter({ settings }) {
       ? settings.mapQuery
       : displayAddress
   )}`;
-
-  // Bird Lottie playback: Fly in once on scroll trigger, then stay in seamless feeding loop
-  const handleDotLottie = dotLottie => {
-    if (!dotLottie) return;
-    lottieInstanceRef.current = dotLottie;
-    let hasSwitchedToLoop = false;
-
-    dotLottie.addEventListener('frame', ({ currentFrame }) => {
-      if (!hasSwitchedToLoop && currentFrame >= 380) {
-        hasSwitchedToLoop = true;
-        dotLottie.setSegment(297, 380);
-        dotLottie.setLoop(true);
-        dotLottie.play();
-      }
-    });
-  };
 
   useEffect(() => {
     const el = footerRef.current;
@@ -161,28 +106,6 @@ export default function PremiumFooter({ settings }) {
   return (
     <footer className={`oz-footer-outer ${!isContactPage ? 'oz-footer-outer--extra-top' : ''}`} ref={footerRef}>
       <div className="oz-footer-panel">
-        {/* Bird Feeding Lottie perched naturally on the top-right curved border with speech bubble interaction */}
-        <div
-          className={`oz-footer-bird ${bubbleActive ? 'is-active' : ''}`}
-          title="Ozora Wildlife Birds"
-          onMouseEnter={handleBirdMouseEnter}
-          onMouseLeave={handleBirdMouseLeave}
-          onClick={handleBirdMouseEnter}
-        >
-          {/* Charming Chirp Speech Bubble */}
-          <div className={`oz-bird-bubble ${bubbleActive ? 'is-visible' : ''}`} role="tooltip">
-            <span className="oz-bird-bubble__text">{chirpText}</span>
-            <span className="oz-bird-bubble__tip" aria-hidden="true" />
-          </div>
-
-          <DotLottieReact
-            data={birdFeedingAnimation}
-            autoplay
-            dotLottieRefCallback={handleDotLottie}
-            className="oz-footer-bird__lottie"
-          />
-        </div>
-
         {/* 2. Top-Center Overlapping Brand Logomark with Clean White Cutout Outline */}
         <div className="oz-emblem-wrap" ref={emblemRef}>
           <div className="oz-emblem oz-emblem--notch" title="Ozaro Zylife Logomark">
@@ -254,7 +177,8 @@ export default function PremiumFooter({ settings }) {
                 <TLink to="/about" className="oz-nav-link">About Us</TLink>
                 <TLink to="/products" className="oz-nav-link">Our Products</TLink>
                 <TLink to="/products?category=Allopathy" className="oz-nav-link">Allopathy</TLink>
-                <TLink to="/products?category=Ayurveda" className="oz-nav-link">Ayurveda</TLink>
+                <TLink to="/products?category=Homeopathy" className="oz-nav-link">Homeopathy</TLink>
+                <TLink to="/products?category=Personal%20Care" className="oz-nav-link">Personal Care</TLink>
               </div>
 
               <div className="oz-links-divider" />

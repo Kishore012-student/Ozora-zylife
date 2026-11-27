@@ -17,10 +17,13 @@ function buildStudioEnvironment(renderer) {
     mesh.rotation.set(rotX, rotY, 0);
     room.add(mesh);
   };
-  card('#ffffff', 3.4, [0, 7.5, 5], [4.2, 2.4, 1], 0);                // overhead softbox (key)
-  card('#e8f2ff', 1.6, [6.5, 1.4, 2.4], [3.2, 4, 1], -0.95);          // cool fill from the right
-  card('#d8efe4', 0.9, [-6, 0.4, -3], [3.2, 3.4, 1], 0.95);           // warm-green kicker from behind
-  card('#fdfbf7', 1.0, [0, -5, 3.5], [8, 3, 1], 0, -Math.PI / 2.4);   // white studio sweep bounce from below
+  // Sharp vertical studio softbox streak along the cylinder (matches reference photo specular line!)
+  card('#ffffff', 4.8, [2.2, 3.5, 4.2], [1.1, 9.5, 1], -0.32);
+  card('#ffffff', 2.8, [-2.5, 2.5, 3.8], [0.9, 8.0, 1], 0.35);
+  card('#ffffff', 3.6, [0, 8.5, 3.5], [5.0, 3.0, 1], 0);
+  card('#00f0d0', 2.2, [-5.5, 1.2, -2.0], [3.5, 4.5, 1], 0.95); // cyan kicker for DNA / science vibe
+  card('#ffbe4a', 2.0, [5.5, -0.8, -1.5], [3.2, 4.0, 1], -0.95); // warm golden kicker for gold band
+  card('#f4fbf7', 1.2, [0, -5, 3.5], [8.0, 3.0, 1], 0, -Math.PI / 2.4); // bounce from below
   const target = pmrem.fromScene(room, 0.04);
   pmrem.dispose();
   room.dispose();
@@ -34,9 +37,9 @@ function buildContactTexture() {
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d');
   const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.04, size / 2, size / 2, size * 0.5);
-  g.addColorStop(0, 'rgba(22,52,42,0.20)');
-  g.addColorStop(0.45, 'rgba(22,52,42,0.08)');
-  g.addColorStop(1, 'rgba(22,52,42,0)');
+  g.addColorStop(0, 'rgba(22, 52, 42, 0.18)');
+  g.addColorStop(0.45, 'rgba(22, 52, 42, 0.06)');
+  g.addColorStop(1, 'rgba(22, 52, 42, 0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(canvas);
@@ -46,10 +49,10 @@ function buildContactTexture() {
 
 /** Gelatin shell shading: edge subsurface bleed, crystalline micro-glints, roughness
  *  waviness, contact darkening at the telescoping seam and a spectral grazing tint. */
-function enhanceShell(material, { rim = 0.2, edgeGlow = 0.35, sparkle = 0.05, seamV = 0.02 } = {}) {
+function enhanceShell(material, { rim = 0.25, edgeGlow = 0.45, sparkle = 0.05, seamV = 0.02 } = {}) {
   material.defines = { ...(material.defines || {}), USE_UV: '' };
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uRimColor = { value: new THREE.Color('#e8f7f0') };
+    shader.uniforms.uRimColor = { value: new THREE.Color('#88ffcc') };
     shader.uniforms.uRimStrength = { value: rim };
     shader.uniforms.uEdgeGlow = { value: edgeGlow };
     shader.uniforms.uSparkle = { value: sparkle };
@@ -95,8 +98,8 @@ function enhanceShell(material, { rim = 0.2, edgeGlow = 0.35, sparkle = 0.05, se
 /** Grain shader: irregular surface, per-grain albedo jitter, warm subsurface and crystallike glint. */
 function enhanceMolecules(material) {
   const uniforms = {
-    uGrainSSS: { value: 0.42 },
-    uGrainGlint: { value: 0.09 },
+    uGrainSSS: { value: 0.55 },
+    uGrainGlint: { value: 0.16 },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -112,19 +115,23 @@ function enhanceMolecules(material) {
       .replace('#include <common>', '#include <common>\nuniform float uGrainSSS;\nuniform float uGrainGlint;\nvarying float vGrainSeed;')
       .replace('#include <color_fragment>', `
         #include <color_fragment>
-        diffuseColor.rgb *= 0.88 + 0.24 * fract(sin(vGrainSeed * 91.7) * 43758.5453);
+        diffuseColor.rgb *= 0.90 + 0.20 * fract(sin(vGrainSeed * 91.7) * 43758.5453);
       `)
       .replace('#include <opaque_fragment>', `
         {
           vec3 grainV = normalize(vViewPosition);
           float grainNdV = saturate(dot(normal, grainV));
-          float grainRim = pow(1.0 - grainNdV, 2.0);
-          outgoingLight += diffuseColor.rgb * grainRim * vec3(0.5, 0.38, 0.3) * uGrainSSS;
-          outgoingLight += vec3(1.0) * pow(1.0 - grainNdV, 7.0) * uGrainGlint * (0.5 + vGrainSeed);
+          float grainRim = pow(1.0 - grainNdV, 2.2);
+          // Bioluminescent inner radiance (like reference DNA)
+          outgoingLight += diffuseColor.rgb * 0.42;
+          // Subsurface scattering rim highlight
+          outgoingLight += diffuseColor.rgb * grainRim * uGrainSSS;
+          // Crystalline specular micro-glint
+          outgoingLight += vec3(0.95, 1.0, 1.0) * pow(1.0 - grainNdV, 5.5) * uGrainGlint * (0.8 + vGrainSeed * 0.6);
         }
         #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => 'ozora-molecule-v1';
+  material.customProgramCacheKey = () => 'ozora-molecule-v2';
   return uniforms;
 }
 
@@ -261,7 +268,11 @@ export function createHero(canvas, hero, extS) {
                                 //  body project longer than the cap at certain angles)
   const stage = new THREE.Group(); scene.add(stage); // grounding, never pointer tilt
 
-  const GREEN = new THREE.Color('#277161'), ORANGE = new THREE.Color('#f38021'), WHITE = new THREE.Color('#ffffff');
+  const CYAN = new THREE.Color('#00e5c8');
+  const CYAN_LIGHT = new THREE.Color('#5affea');
+  const GOLD = new THREE.Color('#ffaa22');
+  const GOLD_HOT = new THREE.Color('#ff7d00');
+  const GOLD_CORE = new THREE.Color('#ffd680');
 
   /* ---------------- lighting ---------------- */
   const key = new THREE.DirectionalLight('#ffffff', 1.5);
@@ -314,72 +325,81 @@ export function createHero(canvas, hero, extS) {
   const noiseTex = buildSurfaceNoise();
   const bumpTex = buildBumpTexture();
   noiseTex.repeat.set(2, 1.2);
-  // Transmission costs an extra scene render — desktop only. Mobile keeps a
-  // glossy opaque green shell, which still reads correctly on a white page.
-  const glass = !isMob && !lowEnd;
+  // Keep consistent luxurious emerald glass across both mobile and desktop.
+  // Modern mobile GPUs easily handle transmission with our lightweight single capsule geometry.
+  const glass = true;
+  const emeraldColor = new THREE.Color('#0b4532');
   const topMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#2e7d64'),
-    roughness: glass ? 0.13 : 0.22, metalness: 0,
-    roughnessMap: noiseTex, bumpMap: bumpTex, bumpScale: 0.32,
-    transmission: glass ? 0.6 : 0, thickness: 1.25, ior: 1.46,
-    dispersion: glass ? 0.18 : 0,
-    attenuationColor: new THREE.Color('#0a5c46'), attenuationDistance: 0.5,
-    clearcoat: 1, clearcoatRoughness: 0.07, iridescence: 0.08, iridescenceIOR: 1.32,
-    sheen: 0.1, sheenRoughness: 0.7, sheenColor: new THREE.Color('#d8efe4'),
-    envMapIntensity: glass ? 1.1 : 1.0, side: THREE.DoubleSide,
+    color: emeraldColor,
+    roughness: 0.05, metalness: 0.02,
+    roughnessMap: noiseTex, bumpMap: bumpTex, bumpScale: 0.08,
+    transmission: 0.84, thickness: 1.45, ior: 1.52,
+    dispersion: 0.18,
+    attenuationColor: new THREE.Color('#032417'), attenuationDistance: 0.65,
+    clearcoat: 1, clearcoatRoughness: 0.04, iridescence: 0.06, iridescenceIOR: 1.35,
+    sheen: 0.15, sheenRoughness: 0.5, sheenColor: new THREE.Color('#5affea'),
+    envMapIntensity: 1.6, side: THREE.DoubleSide,
   });
   const botMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#f7f9f7'), roughness: glass ? 0.13 : 0.26, metalness: 0,
-    roughnessMap: noiseTex, bumpMap: bumpTex, bumpScale: 0.28,
-    clearcoat: 1, clearcoatRoughness: 0.07, sheen: 0.4, sheenRoughness: 0.7,
-    sheenColor: WHITE, envMapIntensity: glass ? 1.35 : 1.2, side: THREE.DoubleSide,
+    color: emeraldColor,
+    roughness: 0.05, metalness: 0.02,
+    roughnessMap: noiseTex, bumpMap: bumpTex, bumpScale: 0.08,
+    transmission: 0.84, thickness: 1.45, ior: 1.52,
+    dispersion: 0.18,
+    attenuationColor: new THREE.Color('#032417'), attenuationDistance: 0.65,
+    clearcoat: 1, clearcoatRoughness: 0.04, iridescence: 0.06, iridescenceIOR: 1.35,
+    sheen: 0.15, sheenRoughness: 0.5, sheenColor: new THREE.Color('#5affea'),
+    envMapIntensity: 1.6, side: THREE.DoubleSide,
   });
-  // Gold band is printed gelatin, not metal: glossy, slightly waxy, catches the softbox.
+  // Real brushed gold/brass metallic band with high reflectivity (client reference visual)
   const bandMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#b6913c'), metalness: 0.25, roughness: 0.18,
-    clearcoat: 1, clearcoatRoughness: 0.08, sheen: 0.35, sheenRoughness: 0.6,
-    sheenColor: new THREE.Color('#f5e6c0'),
-    envMapIntensity: 1.05, side: THREE.DoubleSide,
+    color: new THREE.Color('#e0b553'), metalness: 0.94, roughness: 0.22,
+    clearcoat: 0.45, clearcoatRoughness: 0.14,
+    sheen: 0.35, sheenRoughness: 0.4,
+    sheenColor: new THREE.Color('#fff2cf'),
+    envMapIntensity: 2.2, side: THREE.DoubleSide,
   });
   const bandEdgeMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color('#c9a24b'), metalness: 0.35, roughness: 0.12, envMapIntensity: 1.15,
+    color: new THREE.Color('#f0c868'), metalness: 0.98, roughness: 0.12,
+    clearcoat: 0.7, clearcoatRoughness: 0.08,
+    envMapIntensity: 2.6,
   });
-  enhanceShell(topMat, { rim: glass ? 0.22 : 0.16, edgeGlow: 0.45, sparkle: 0.05, seamV: 0.02 });
-  enhanceShell(botMat, { rim: glass ? 0.18 : 0.12, edgeGlow: 0.26, sparkle: 0.04, seamV: 0.19 });
+  enhanceShell(topMat, { rim: glass ? 0.25 : 0.16, edgeGlow: 0.45, sparkle: 0.05, seamV: 0.02 });
+  enhanceShell(botMat, { rim: glass ? 0.25 : 0.16, edgeGlow: 0.45, sparkle: 0.05, seamV: 0.19 });
 
-  const top = new THREE.Mesh(halfCapsule(R, L), topMat);            // cap (green, printed)
-  const bot = new THREE.Mesh(halfCapsule(BODY_R, BODY_L), botMat);  // body (white, narrower)
+  const top = new THREE.Mesh(halfCapsule(R, L), topMat);            // cap (emerald glass)
+  const bot = new THREE.Mesh(halfCapsule(BODY_R, BODY_L), botMat);  // body (emerald glass)
   top.castShadow = true; bot.castShadow = true;
   bot.rotation.z = Math.PI;               // mirror downward
   const topWrap = new THREE.Group(); topWrap.add(top); topWrap.position.y = -0.14;
   const botWrap = new THREE.Group(); botWrap.add(bot); botWrap.position.y = 0.22;
-  // Slim gelatin band centred exactly on the shell seam (as real banding is applied),
-  // with two fine edge rims. A closed cross-section prevents the shell showing through.
+  // Prominent brushed gold band centred on the shell seam (client reference visual)
+  const bandHalfH = 0.088;
   const bandGeo = new THREE.LatheGeometry([
-    new THREE.Vector2(R + 0.008, -0.07),
-    new THREE.Vector2(R + 0.008, 0.07),
-    new THREE.Vector2(R - 0.02, 0.07),
-    new THREE.Vector2(R - 0.02, -0.07),
-    new THREE.Vector2(R + 0.008, -0.07),
+    new THREE.Vector2(R + 0.012, -bandHalfH),
+    new THREE.Vector2(R + 0.012, bandHalfH),
+    new THREE.Vector2(R - 0.02, bandHalfH),
+    new THREE.Vector2(R - 0.02, -bandHalfH),
+    new THREE.Vector2(R + 0.012, -bandHalfH),
   ], 96);
   const band = new THREE.Mesh(bandGeo, bandMat);
   band.position.y = -0.36; band.castShadow = true; botWrap.add(band);   // centre = seam (world -0.14)
-  for (const ey of [-0.36 - 0.07, -0.36 + 0.07]) {
-    const edge = new THREE.Mesh(new THREE.TorusGeometry(R + 0.009, 0.006, 8, 96), bandEdgeMat);
+  for (const ey of [-0.36 - bandHalfH, -0.36 + bandHalfH]) {
+    const edge = new THREE.Mesh(new THREE.TorusGeometry(R + 0.012, 0.007, 12, 96), bandEdgeMat);
     edge.rotation.x = Math.PI / 2; edge.position.y = ey; botWrap.add(edge);
   }
   cap.add(topWrap, botWrap);
 
   /* ---------------- granules: pellets + micro-tablets ---------------- */
-  const N = lowEnd ? 320 : isMob ? 420 : 700;
+  const N = lowEnd ? 480 : isMob ? 750 : 1100;
   const hash = (x) => { const s = Math.sin(x * 127.1) * 43758.5453; return s - Math.floor(s); };
-  const gGeo = new THREE.SphereGeometry(0.042, lowEnd ? 8 : 14, lowEnd ? 8 : 14);
+  const gGeo = new THREE.SphereGeometry(0.044, lowEnd ? 8 : 14, lowEnd ? 8 : 14);
   const tGeo = tabletGeometry(0.056, 0.034, lowEnd ? 12 : 22);
-  // Deterministic split: ~30 % of the fill is flat micro-tablets among round pellets.
+  // Deterministic split: ~28 % of the fill is flat micro-tablets among round pellets.
   const isTab = new Uint8Array(N), slotS = new Int32Array(N), slotT = new Int32Array(N);
   let nS = 0, nT = 0;
   for (let i = 0; i < N; i++) {
-    if (hash(i * 3.7 + 0.11) > 0.7) { isTab[i] = 1; slotT[i] = nT++; } else slotS[i] = nS++;
+    if (hash(i * 3.7 + 0.11) > 0.72) { isTab[i] = 1; slotT[i] = nT++; } else slotS[i] = nS++;
   }
   const seedsS = new Float32Array(nS), seedsT = new Float32Array(nT);
   const tabRot = new Array(N);
@@ -393,9 +413,9 @@ export function createHero(canvas, hero, extS) {
   gGeo.setAttribute('aGrainSeed', new THREE.InstancedBufferAttribute(seedsS, 1));
   tGeo.setAttribute('aGrainSeed', new THREE.InstancedBufferAttribute(seedsT, 1));
   const gMat = new THREE.MeshPhysicalMaterial({
-    color: '#ffffff', roughness: 0.32, metalness: 0,
-    clearcoat: 0.7, clearcoatRoughness: 0.18,
-    envMapIntensity: 1.2,
+    color: '#ffffff', roughness: 0.20, metalness: 0.05,
+    clearcoat: 0.95, clearcoatRoughness: 0.10,
+    envMapIntensity: 1.6,
   });
   enhanceMolecules(gMat);
   const grains = new THREE.InstancedMesh(gGeo, gMat, nS);
@@ -406,74 +426,184 @@ export function createHero(canvas, hero, extS) {
     cap.add(mesh);
   }
 
-  // DNA target in true B-form geometry: right-handed, 10.5 bp/turn, strands offset
-  // ~120° so a wide major groove and a narrow minor groove open up, propeller-twisted
-  // pairs. Ball-and-stick look per the reference: WIDE chunky helix (the previous
-  // radius read compressed), dense pearl-string rails, stacked base pairs — molecules
-  // keep the brand orange / white / green.
+  // Macromolecular DNA cluster structure (USP space-filling molecular model):
+  // Matching client reference photo: thick, contiguous cyan/teal sugar-phosphate
+  // helical ribbons (#00e5c8 / #5affea) with distinct ladder rungs composed of
+  // radiant amber/gold base pairs (#ffaa22 / #ff7d00 / #ffd680).
   const inside = [], burst = [], helix = [], scl = [], delay = [], helixScl = [], helixTint = [];
-  const bpCount = 36, rise = 6.6, radius = 0.85, phase = 2.09;   // Ø 1.70 — width ×1.55 vs before, ~3.3 turns
-  const stepAngle = Math.PI * 2 / 10.5;                             // ~34.3° per bp
-  const perStrand = Math.floor(N * 0.24);
-  const baseTotal = N - perStrand * 2;
-  const perHalf = Math.max(2, Math.floor(baseTotal / (bpCount * 2)));
-  const bpAngle = (j) => j * stepAngle + (hash(j + 1) - 0.5) * 0.07;  // sequence jitter
-  const strandPoint = (u, s) => {
-    const jf = u * (bpCount - 1), j0 = Math.min(bpCount - 2, Math.floor(jf)), t = jf - j0;
-    const a0 = bpAngle(j0), a1 = bpAngle(j0 + 1);
-    const a = a0 + (a1 - a0) * t + s * phase;
-    const wob = (hash(u * 97 + s * 13) - 0.5) * 0.035;             // natural backbone waviness
-    return new THREE.Vector3(Math.cos(a) * (radius + wob), (u - 0.5) * rise, Math.sin(a) * (radius + wob));
-  };
+  const bpCount = 30, rise = 7.2, radius = 0.95, phase = 2.15;
+  const stepAngle = Math.PI * 2 / 10.5;
+
   const addPoint = (p, tint, scale) => {
+    if (helix.length >= N) return;
     const idx = helix.length;
     helix.push(p); helixTint.push(tint);
-    // Mixed bead sizes read as individual atoms; tablets shrink so the helix stays ball-like.
-    helixScl.push(scale * (isTab[idx] ? 0.85 : 1) * (0.88 + 0.24 * hash(idx * 2.7 + 1)));
+    helixScl.push(scale * (isTab[idx] ? 0.88 : 1) * (0.92 + 0.16 * hash(idx * 2.7 + 1)));
   };
-  for (let s = 0; s < 2; s++) {
-    for (let k = 0; k < perStrand; k++) {
-      const u = k / Math.max(1, perStrand - 1);
-      addPoint(strandPoint(u, s), s === 0 ? GREEN : WHITE, 1.55);   // phosphate rails
-    }
-  }
+
+  // 1. Double-Strand Clustered Backbone (Strand 0 & Strand 1)
+  // Each nucleotide along the strand has a 4-sphere sugar-phosphate atomic cluster + smooth link bead
   for (let j = 0; j < bpCount && helix.length < N; j++) {
-    const u = j / (bpCount - 1), y = (u - 0.5) * rise, a = bpAngle(j);
-    const p1 = strandPoint(u, 0), p2 = strandPoint(u, 1);
-    const centre = new THREE.Vector3(0, y, 0);
-    const dir = p2.clone().sub(p1).normalize();
-    const perp = new THREE.Vector3(-dir.z, 0, dir.x);
-    for (let half = 0; half < 2 && helix.length < N; half++) {
-      const start = half === 0 ? p1 : p2;
-      const propeller = (half === 0 ? 1 : -1) * 0.045;       // propeller twist of the pair
-      for (let m = 0; m < perHalf && helix.length < N; m++) {
-        const f = 0.1 + (m + 0.5) / perHalf * 0.42;        // rail → centre, halves meet
-        const p = start.clone().lerp(centre, f)
-          .addScaledVector(perp, (m % 2 === 0 ? 1 : -1) * 0.03)
-          .add(new THREE.Vector3(0, propeller + (hash(j * 7 + m + half * 31) - 0.5) * 0.02, 0));
-        // Base pairs in the brand colours.
-        addPoint(p, j % 3 === 0 || half === 0 ? ORANGE : WHITE, half === 0 ? 1.3 : 1.15);
+    const u = j / (bpCount - 1);
+    const y = (u - 0.5) * rise;
+    const a0 = j * stepAngle + (hash(j + 1) - 0.5) * 0.035;
+
+    for (let s = 0; s < 2; s++) {
+      const ang = a0 + s * phase;
+      const P = new THREE.Vector3(Math.cos(ang) * radius, y, Math.sin(ang) * radius);
+      const Nor = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang));
+      const Tan = new THREE.Vector3(-Math.sin(ang), rise / (bpCount * stepAngle * radius), Math.cos(ang)).normalize();
+      const Bin = new THREE.Vector3().crossVectors(Tan, Nor).normalize();
+
+      // Primary phosphate node (scale 1.65, vibrant cyan)
+      addPoint(P, CYAN, 1.65);
+      // Ribose sugar atom A (outer ribose ring)
+      addPoint(P.clone().addScaledVector(Bin, 0.082).addScaledVector(Nor, 0.038), CYAN_LIGHT, 1.4);
+      // Ribose sugar atom B (inner ribose ring)
+      addPoint(P.clone().addScaledVector(Bin, -0.075).addScaledVector(Nor, -0.032), CYAN, 1.35);
+      // Phosphate oxygen bridge
+      addPoint(P.clone().addScaledVector(Tan, 0.07).addScaledVector(Nor, 0.045), CYAN_LIGHT, 1.25);
+
+      // Intermediate linking bead to ensure complete continuous strand thickness
+      if (j < bpCount - 1) {
+        const uNext = (j + 0.5) / (bpCount - 1);
+        const yMid = (uNext - 0.5) * rise;
+        const aMid = (j + 0.5) * stepAngle + s * phase;
+        const Pmid = new THREE.Vector3(Math.cos(aMid) * radius, yMid, Math.sin(aMid) * radius);
+        addPoint(Pmid, CYAN, 1.5);
       }
     }
   }
-  while (helix.length < N) {
-    const i = helix.length, src = helix[Math.floor(hash(i + 5) * helix.length)];
-    const p = src.clone().add(new THREE.Vector3(
-      (hash(i + 11) - 0.5) * 0.05, (hash(i + 23) - 0.5) * 0.03, (hash(i + 37) - 0.5) * 0.05,
-    ));
-    addPoint(p, hash(i + 53) > 0.5 ? ORANGE : WHITE, 1.15);
+
+  // 2. Base Pair Ladder Rungs (Connecting Strand 0 and Strand 1)
+  // Rungs span horizontally between the two helices with luminous amber/gold hydrogen bond cores
+  for (let j = 0; j < bpCount && helix.length < N; j++) {
+    const u = j / (bpCount - 1);
+    const y = (u - 0.5) * rise;
+    const a0 = j * stepAngle + (hash(j + 1) - 0.5) * 0.035;
+    const p1 = new THREE.Vector3(Math.cos(a0) * radius, y, Math.sin(a0) * radius);
+    const p2 = new THREE.Vector3(Math.cos(a0 + phase) * radius, y, Math.sin(a0 + phase) * radius);
+    const dir = p2.clone().sub(p1);
+    const rungLen = dir.length();
+    const rungNorm = dir.clone().normalize();
+    const perp = new THREE.Vector3(-rungNorm.z, 0, rungNorm.x).normalize();
+    const twist = (hash(j * 5 + 3) - 0.5) * 0.04;
+
+    // Rung atomic chain across the gap (6 core base atoms)
+    const fracs = [0.14, 0.28, 0.42, 0.58, 0.72, 0.86];
+    for (let fi = 0; fi < fracs.length; fi++) {
+      const f = fracs[fi];
+      const p = p1.clone().addScaledVector(rungNorm, f * rungLen);
+      p.y += twist * (f - 0.5) * 2;
+      // Junction is cyan/light, outer rings are amber, core hydrogen bond is radiant gold
+      const col = (fi === 0 || fi === 5) ? CYAN_LIGHT : ((fi === 2 || fi === 3) ? GOLD_CORE : (fi === 1 ? GOLD : GOLD_HOT));
+      const sz = (fi === 2 || fi === 3) ? 1.5 : 1.35;
+      addPoint(p, col, sz);
+    }
+
+    // Purine double-ring offset atom (Adenine/Guanine asymmetric ring structure from reference)
+    const purineSide = (j % 2 === 0);
+    const purineF = purineSide ? 0.32 : 0.68;
+    const purineP = p1.clone().addScaledVector(rungNorm, purineF * rungLen)
+      .addScaledVector(perp, (purineSide ? 1 : -1) * 0.075);
+    purineP.y += twist;
+    addPoint(purineP, GOLD, 1.3);
+
+    // Central hydrogen-bridge node
+    const midP = p1.clone().lerp(p2, 0.5);
+    addPoint(midP.clone().add(new THREE.Vector3(0, 0.035, 0)), GOLD_CORE, 1.45);
   }
-  for(let i = 0; i < N; i++){
+
+  // 3. Groove Satellite Clusters (Fill out full organic macromolecular volume)
+  let extraIter = 0;
+  while (helix.length < N) {
+    extraIter++;
+    const j = Math.floor(hash(extraIter * 13.7) * (bpCount - 1));
+    const u = j / (bpCount - 1);
+    const y = (u - 0.5) * rise;
+    const a0 = j * stepAngle;
+    const s = hash(extraIter * 7.1) > 0.5 ? 0 : 1;
+    const ang = a0 + s * phase;
+    const radGroove = radius * (0.65 + 0.35 * hash(extraIter * 3.3));
+    const p = new THREE.Vector3(
+      Math.cos(ang + (hash(extraIter * 11) - 0.5) * 0.3) * radGroove,
+      y + (hash(extraIter * 19) - 0.5) * 0.18,
+      Math.sin(ang + (hash(extraIter * 11) - 0.5) * 0.3) * radGroove
+    );
+    const isGold = hash(extraIter * 23.3) > 0.45;
+    addPoint(p, isGold ? GOLD : CYAN, 1.22);
+  }
+
+  for (let i = 0; i < N; i++) {
+    // Inside the capsule: packed cylindrical distribution
     const r = Math.sqrt(Math.random()) * 0.44, a = Math.random() * Math.PI * 2;
-    inside.push(new THREE.Vector3(Math.cos(a)*r*0.95, (Math.random()*2-1)*0.95 - 0.14, Math.sin(a)*r*0.95));
-    const d = new THREE.Vector3().randomDirection().multiplyScalar(1.0 + Math.random()*1.45);
-    d.y *= 1.2; burst.push(d);
-    scl.push(0.65 + Math.random()*0.75);
+    inside.push(new THREE.Vector3(Math.cos(a) * r * 0.95, (Math.random() * 2 - 1) * 0.95 - 0.14, Math.sin(a) * r * 0.95));
+
+    // Radial explosive burst outward into 3D space
+    const theta = Math.random() * Math.PI * 2;
+    const phi = (Math.random() - 0.5) * Math.PI;
+    const spd = 1.25 + Math.random() * 1.85;
+    const d = new THREE.Vector3(
+      Math.cos(theta) * Math.cos(phi) * spd,
+      Math.sin(phi) * spd * 1.15,
+      Math.sin(theta) * Math.cos(phi) * spd
+    );
+    burst.push(d);
+    scl.push(0.65 + Math.random() * 0.75);
     delay.push(Math.random());
     if (isTab[i]) tabs.setColorAt(slotT[i], helixTint[i]); else grains.setColorAt(slotS[i], helixTint[i]);
   }
   if (grains.instanceColor) grains.instanceColor.needsUpdate = true;
   if (tabs.instanceColor) tabs.instanceColor.needsUpdate = true;
+
+  /* ---------------- sparkling ember cloud (DNA spiral stream) ---------------- */
+  const P_COUNT = lowEnd ? 280 : isMob ? 450 : 850;
+  const pPos = new Float32Array(P_COUNT * 3);
+  const pCol = new Float32Array(P_COUNT * 3);
+  const pData = [];
+  const cCyan = new THREE.Color('#00f0d0');
+  const cGold = new THREE.Color('#ffbe4a');
+  for (let i = 0; i < P_COUNT; i++) {
+    const u = (i / P_COUNT);
+    const y0 = (u - 0.5) * (rise + 1.2);
+    const strandChoice = i % 3; // 0 = Strand 0 spiral, 1 = Strand 1 spiral, 2 = central core mist
+    const a0 = u * (bpCount - 1) * stepAngle + (strandChoice === 1 ? phase : (strandChoice === 2 ? phase * 0.5 : 0));
+    const r0 = strandChoice === 2 ? (0.2 + Math.random() * 0.4) : (radius + (Math.random() - 0.5) * 0.35);
+    const theta = a0 + (Math.random() - 0.5) * 0.6;
+    const py = y0 + (Math.random() - 0.5) * 0.3;
+    pPos[i * 3] = Math.cos(theta) * r0;
+    pPos[i * 3 + 1] = py;
+    pPos[i * 3 + 2] = Math.sin(theta) * r0;
+    const isGold = (i % 2 === 0);
+    const c = (isGold ? cGold : cCyan).clone().multiplyScalar(1.3 + Math.random() * 0.7);
+    pCol[i * 3] = c.r; pCol[i * 3 + 1] = c.g; pCol[i * 3 + 2] = c.b;
+    pData.push({ r0, u, strandChoice, speed: 0.15 + Math.random() * 0.35, thetaOffset: theta - a0, yOffset: py - y0 });
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+  const pCanvas = document.createElement('canvas');
+  pCanvas.width = pCanvas.height = 32;
+  const pCtx = pCanvas.getContext('2d');
+  const pGrad = pCtx.createRadialGradient(16, 16, 0, 16, 16, 16);
+  pGrad.addColorStop(0, 'rgba(255,255,255,1)');
+  pGrad.addColorStop(0.3, 'rgba(255,255,255,0.75)');
+  pGrad.addColorStop(0.7, 'rgba(255,255,255,0.18)');
+  pGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  pCtx.fillStyle = pGrad;
+  pCtx.fillRect(0, 0, 32, 32);
+  const pTex = new THREE.CanvasTexture(pCanvas);
+  const pMat = new THREE.PointsMaterial({
+    size: isMob ? 0.08 : 0.095,
+    map: pTex,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const sparkPoints = new THREE.Points(pGeo, pMat);
+  cap.add(sparkPoints);
 
   /* ---------------- scrubbed state ---------------- */
   // Caller-owned state (see makeHeroState) lets three.js load as a lazy chunk.
@@ -508,26 +638,46 @@ export function createHero(canvas, hero, extS) {
     // group), so skip the per-instance matrix writes until burst/helix moves them.
     const granular = S.burst > 0.001 || S.helix > 0.001;
     if (granular || granulesMoved) {
-    helixSpin += dt * (0.18 + S.helix*0.25);
-    const cs = Math.cos(helixSpin*S.helix), sn = Math.sin(helixSpin*S.helix);
-    for(let i = 0; i < N; i++){
-      const b = ease(clamp01((S.burst - delay[i]*0.35) / 0.65));
-      const h = ease(clamp01((S.helix - delay[i]*0.3) / 0.7));
-      v.copy(inside[i]).lerp(burst[i], b);
-      // gentle drift while floating
-      v.x += Math.sin(time*0.8 + i)*0.04*b*(1-h); v.y += Math.cos(time*0.7 + i*1.3)*0.04*b*(1-h);
-      tmp.copy(helix[i]); const hx = tmp.x*cs - tmp.z*sn, hz = tmp.x*sn + tmp.z*cs; tmp.x = hx; tmp.z = hz;
-      v.lerp(tmp, h);
-      const s = scl[i] * (1 - h) + helixScl[i] * h;
-      sv.setScalar(s); m.compose(v, isTab[i] ? tabRot[i] : q, sv);
-      if (isTab[i]) tabs.setMatrixAt(slotT[i], m); else grains.setMatrixAt(slotS[i], m);
-    }
-    grains.instanceMatrix.needsUpdate = true;
-    tabs.instanceMatrix.needsUpdate = true;
+      helixSpin += dt * (0.18 + S.helix*0.25);
+      const cs = Math.cos(helixSpin*S.helix), sn = Math.sin(helixSpin*S.helix);
+      for(let i = 0; i < N; i++){
+        const b = ease(clamp01((S.burst - delay[i]*0.35) / 0.65));
+        const h = ease(clamp01((S.helix - delay[i]*0.3) / 0.7));
+        v.copy(inside[i]).lerp(burst[i], b);
+        // gentle drift while floating
+        v.x += Math.sin(time*0.8 + i)*0.04*b*(1-h); v.y += Math.cos(time*0.7 + i*1.3)*0.04*b*(1-h);
+        tmp.copy(helix[i]); const hx = tmp.x*cs - tmp.z*sn, hz = tmp.x*sn + tmp.z*cs; tmp.x = hx; tmp.z = hz;
+        v.lerp(tmp, h);
+        const s = scl[i] * (1 - h) + helixScl[i] * h;
+        sv.setScalar(s); m.compose(v, isTab[i] ? tabRot[i] : q, sv);
+        if (isTab[i]) tabs.setMatrixAt(slotT[i], m); else grains.setMatrixAt(slotS[i], m);
+      }
+      grains.instanceMatrix.needsUpdate = true;
+      tabs.instanceMatrix.needsUpdate = true;
       granulesMoved = granular;
+    }
+    // Animate sparkling ember cloud streaming along the DNA double helix
+    if (S.helix > 0.001) {
+      pMat.opacity = Math.min(0.95, S.helix * 1.15);
+      const posAttr = pGeo.attributes.position;
+      const arr = posAttr.array;
+      for (let i = 0; i < P_COUNT; i++) {
+        const pd = pData[i];
+        pd.u = (pd.u + dt * 0.05 * pd.speed) % 1.0;
+        const curY = (pd.u - 0.5) * (rise + 1.2) + pd.yOffset;
+        const strandPhase = (pd.strandChoice === 1 ? phase : (pd.strandChoice === 2 ? phase * 0.5 : 0));
+        const curA = pd.u * (bpCount - 1) * stepAngle + strandPhase + pd.thetaOffset + helixSpin * S.helix;
+        arr[i * 3] = Math.cos(curA) * pd.r0;
+        arr[i * 3 + 1] = curY;
+        arr[i * 3 + 2] = Math.sin(curA) * pd.r0;
+      }
+      posAttr.needsUpdate = true;
+    } else {
+      pMat.opacity = 0;
     }
     contact.position.y = -0.28 - S.hide * 0.1;
     contact.scale.setScalar(1 - 0.25 * S.hide);
+    contact.material.opacity = Math.max(0, 0.85 * (1 - S.open) * (1 - S.burst) * (1 - S.hide));
     renderer.render(scene, camera);
   }
   function resize(){
@@ -571,6 +721,9 @@ export function createHero(canvas, hero, extS) {
       canvas.removeEventListener('webglcontextlost', onContextLost, false);
       canvas.removeEventListener('webglcontextrestored', onContextRestored, false);
       scene.traverse(o => { o.geometry?.dispose?.(); o.material?.dispose?.(); });
+      pGeo.dispose();
+      pMat.dispose();
+      pTex.dispose();
       contactTex.dispose();
       backdropTex.dispose();
       noiseTex.dispose();

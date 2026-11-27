@@ -4,8 +4,16 @@ const raw = typeof window !== 'undefined' ? window.__API_BASE__ || '' : '';
 const base = envBase || (raw.startsWith('__PORT_') ? '' : raw);
 export const API_BASE = base.replace(/\/$/, '');
 
-let authToken = null; // kept in memory only
-export const setToken = t => { authToken = t; };
+const TOKEN_KEY = 'ozora_admin_jwt';
+let authToken = typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
+
+export const setToken = t => {
+  authToken = t;
+  if (typeof window !== 'undefined') {
+    if (t) localStorage.setItem(TOKEN_KEY, t);
+    else localStorage.removeItem(TOKEN_KEY);
+  }
+};
 export const getToken = () => authToken;
 
 export async function api(path, { method = 'GET', body, auth = false, form } = {}) {

@@ -102,12 +102,29 @@ export default function ContentEditor() {
 
   const save = async () => {
     setSaving(true);
-    try { setData(await api(`/content/${key}`, { method: 'PUT', auth: true, body: data })); setDirty(false); toast('Page content saved. Refresh the website to see it.'); }
-    catch (e) { toast(e.message, 'err'); } finally { setSaving(false); }
+    try {
+      const updated = await api(`/content/${key}`, { method: 'PUT', auth: true, body: data });
+      setData(updated);
+      setDirty(false);
+      // Invalidate frontend localStorage cache so new numbers/content reflect immediately
+      try { localStorage.removeItem('ozora_site_content'); } catch {}
+      toast('Page content saved. Changes are now active.');
+    } catch (e) {
+      toast(e.message, 'err');
+    } finally {
+      setSaving(false);
+    }
   };
   const reset = async () => {
     if (!(await confirm({ title: 'Restore default content?', text: 'All edits on this page will be replaced by the original content.', ok: 'Restore', danger: true }))) return;
-    try { setData(await api(`/content/${key}/reset`, { method: 'POST', auth: true })); setDirty(false); toast('Defaults restored'); } catch (e) { toast(e.message, 'err'); }
+    try {
+      setData(await api(`/content/${key}/reset`, { method: 'POST', auth: true }));
+      setDirty(false);
+      try { localStorage.removeItem('ozora_site_content'); } catch {}
+      toast('Defaults restored');
+    } catch (e) {
+      toast(e.message, 'err');
+    }
   };
 
   return (

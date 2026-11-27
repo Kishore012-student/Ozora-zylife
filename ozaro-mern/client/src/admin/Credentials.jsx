@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useUi, Field, FileInput } from './ui.jsx';
+import CustomSelect from '../components/CustomSelect.jsx';
 
 const blank = kind => ({ kind, title: '', number: '', issuedBy: '', validUntil: '', file: '', status: 'published', order: 0 });
 
@@ -60,7 +61,16 @@ export default function Credentials() {
               {edit.kind === 'licence' && <Field label="Licence number"><input className="ainp" value={edit.number} onChange={set('number')} /></Field>}
               <Field label="Issued by"><input className="ainp" value={edit.issuedBy} onChange={set('issuedBy')} /></Field>
               <Field label="Valid until"><input className="ainp" value={edit.validUntil} onChange={set('validUntil')} placeholder="e.g. 31 March 2028" /></Field>
-              <Field label="Status"><select className="ainp" value={edit.status} onChange={set('status')}><option value="published">Published</option><option value="draft">Draft (hidden)</option></select></Field>
+              <Field label="Status">
+                <CustomSelect
+                  value={edit.status}
+                  options={[
+                    { value: 'published', label: 'Published' },
+                    { value: 'draft', label: 'Draft (hidden)' }
+                  ]}
+                  onChange={set('status')}
+                />
+              </Field>
               <Field label="Display order"><input className="ainp" type="number" value={edit.order} onChange={set('order')} /></Field>
               <Field label="Certificate file (image or PDF)" wide><FileInput value={edit.file} onChange={set('file')} accept="image/*,application/pdf" label="Upload file" /></Field>
             </div>

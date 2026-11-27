@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { api } from '../api.js';
 import { TLink } from '../site.jsx';
+import CustomSelect from './CustomSelect.jsx';
 
 const TYPES = ['Product enquiry', 'Pharmacy or bulk supply', 'General question'];
 
@@ -77,10 +78,13 @@ export default function EnquiryForm({ copy, initialProduct = '', initialType = '
         {field('business', 'Business name', { autoComplete: 'organization' }, false)}
         <label className={`fld ${errors.type ? 'has-err' : ''}`}>
           <span>Enquiry type *</span>
-          <select value={f.type} onChange={set('type')} aria-invalid={!!errors.type}>
-            <option value="" disabled>Select an option</option>
-            {TYPES.map(t => <option key={t}>{t}</option>)}
-          </select>
+          <CustomSelect
+            value={f.type}
+            onChange={set('type')}
+            options={TYPES}
+            placeholder="Select an option"
+            ariaLabel="Enquiry type"
+          />
           {errors.type && <em>{errors.type}</em>}
         </label>
         {field('product', 'Product name', {}, false)}

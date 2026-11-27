@@ -10,8 +10,10 @@ client/dist/
 !.env.example
 
 # Runtime data: embedded MongoDB + uploaded files
+data/
 server/data/
 server/uploads/
+test-results/
 
 # Logs
 *.log

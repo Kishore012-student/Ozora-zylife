@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Routes, Route, NavLink, Link } from 'react-router-dom';
-import { api, setToken } from '../api.js';
+import { api, setToken, getToken } from '../api.js';
 import { stopLenis } from '../motion.js';
 import { UiProvider } from './ui.jsx';
 import Dashboard from './Dashboard.jsx';
 import { ProductList, ProductForm } from './Products.jsx';
 import Credentials from './Credentials.jsx';
 import Enquiries from './Enquiries.jsx';
+import PharmacyEnquiries from './PharmacyEnquiries.jsx';
 import ContentEditor from './ContentEditor.jsx';
 import Account from './Account.jsx';
 import { PAGES } from './schemas.js';
@@ -15,11 +16,53 @@ import './admin.css';
 
 export default function AdminApp() {
   const [admin, setAdmin] = useState(null);
-  useEffect(() => { stopLenis(); document.title = 'Admin | Ozora Zylife'; document.documentElement.classList.add('is-admin'); return () => document.documentElement.classList.remove('is-admin'); }, []);
-  const logout = () => { setToken(null); setAdmin(null); };
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    stopLenis();
+    document.title = 'Admin | Ozora Zylife';
+    document.documentElement.classList.add('is-admin');
+
+    // On mount, check if there is an existing valid JWT token
+    const token = getToken();
+    if (token) {
+      api('/auth/me', { auth: true })
+        .then(res => {
+          if (res?.admin) {
+            setAdmin(res.admin);
+          } else {
+            setToken(null);
+            setAdmin(null);
+          }
+        })
+        .catch(() => {
+          setToken(null);
+          setAdmin(null);
+        })
+        .finally(() => setLoading(false));
+    } else {
+      setLoading(false);
+    }
+
+    return () => document.documentElement.classList.remove('is-admin');
+  }, []);
+
+  const logout = () => {
+    setToken(null);
+    setAdmin(null);
+  };
+
+  if (loading) {
+    return (
+      <div className="alogin" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <p className="amuted">Validating session…</p>
+      </div>
+    );
+  }
+
   return (
     <UiProvider>
-      {admin ? <Shell admin={admin} onLogout={logout} /> : <Login onLogin={setAdmin} />}
+      {admin ? <Shell admin={admin} onAdminUpdate={setAdmin} onLogout={logout} /> : <Login onLogin={setAdmin} />}
     </UiProvider>
   );
 }
@@ -49,7 +92,7 @@ function Login({ onLogin }) {
   );
 }
 
-function Shell({ admin, onLogout }) {
+function Shell({ admin, onAdminUpdate, onLogout }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
@@ -64,10 +107,11 @@ function Shell({ admin, onLogout }) {
           <NavLink to="/admin/products">Products</NavLink>
           <NavLink to="/admin/certifications">Certifications &amp; Licences</NavLink>
           <NavLink to="/admin/enquiries">Enquiries</NavLink>
+          <NavLink to="/admin/pharmacy-enquiries">Pharmacy Bulk</NavLink>
           <p className="aside__h">Pages</p>
           {PAGES.map(p => <NavLink key={p.key} to={`/admin/pages/${p.key}`}>{p.label}</NavLink>)}
           <p className="aside__h">Account</p>
-          <NavLink to="/admin/account">Password</NavLink>
+          <NavLink to="/admin/account">Profile &amp; Password</NavLink>
         </nav>
         <div className="aside__foot">
           <span className="amuted">{admin.email}</span>
@@ -88,8 +132,9 @@ function Shell({ admin, onLogout }) {
             <Route path="products/:id" element={<ProductForm />} />
             <Route path="certifications" element={<Credentials />} />
             <Route path="enquiries" element={<Enquiries />} />
+            <Route path="pharmacy-enquiries" element={<PharmacyEnquiries />} />
             <Route path="pages/:key" element={<ContentEditor />} />
-            <Route path="account" element={<Account />} />
+            <Route path="account" element={<Account admin={admin} onAdminUpdate={onAdminUpdate} />} />
             <Route path="*" element={<p>Page not found.</p>} />
           </Routes>
         </div>

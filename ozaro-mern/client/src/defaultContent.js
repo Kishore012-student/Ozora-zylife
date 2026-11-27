@@ -1,0 +1,40 @@
+// Static fallback content for instant First Contentful Paint (FCP) and LCP before network request returns
+export const staticDefaults = {
+  settings: {
+    brand: 'Ozora Zylife',
+    address: '[Full address]',
+    phone: '[Phone number]',
+    whatsapp: '[WhatsApp number]',
+    email: '[Email address]',
+    hours: '[Monday to Saturday, 9:30 AM to 6:30 PM]',
+    mapQuery: '[office or facility address]',
+    whatsappMessage: 'Hello Ozora Zylife, I would like to know more about your products.',
+  },
+  home: {
+    seoTitle: 'Ozora Zylife | Allopathy, Ayurveda and Personal Care',
+    seoDescription: 'Ozora Zylife offers a trusted range of Allopathy and Ayurveda medicines and personal care products, made with care and backed by verified quality standards. Explore our products.',
+    heroHeadline: 'Modern medicine. Traditional wisdom. One trusted name.',
+    heroSub: 'Ozora Zylife brings together Allopathy, Ayurveda and personal care in one carefully made range, built on quality you can verify.',
+    rangeTitle: 'Care for every need. One standard of quality.',
+    allopathyText: 'Reliable formulations for everyday health needs, made to consistent quality standards.',
+    allopathyImage: 'assets/gen/allopathy.webp',
+    ayurvedaText: 'Time-tested formulations rooted in traditional knowledge, prepared with modern care.',
+    ayurvedaImage: 'assets/gen/ayurveda.webp',
+    personalCareText: 'Everyday personal care made with the same attention to quality, safety and care.',
+    personalCareImage: 'assets/family.webp',
+    featuredTitle: 'Featured products',
+    featuredIntro: 'A selection from our Allopathy, Ayurveda and Personal Care range.',
+    whyTitle: 'Why choose Ozora Zylife',
+    why: [
+      { title: 'Quality first', text: 'Every product follows a defined process from sourcing to packaging.', image: 'assets/test.webp' },
+      { title: 'Licensed and certified', text: 'Our certifications and licences are published openly for you to review.', image: 'assets/plant.webp' },
+      { title: 'Two traditions, one range', text: 'Allopathy and Ayurveda, offered side by side by one brand.', image: 'assets/gen/ayurveda.webp' },
+      { title: 'Responsive support', text: 'Our team answers product and business enquiries directly.', image: 'assets/gen/support.webp' },
+    ],
+    certTitle: 'Certified. Licensed. Transparent.',
+    certText: 'We believe trust should be visible. View our certifications and licences in full.',
+    certImage: 'assets/plant.webp',
+    ctaTitle: 'Have a question about our products?',
+    ctaText: 'Whether you are a customer or a pharmacy, our team is ready to help.',
+  }
+};

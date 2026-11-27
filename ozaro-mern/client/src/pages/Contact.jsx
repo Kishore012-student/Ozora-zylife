@@ -1,11 +1,9 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { gsap, reduced, revealLines, magnetic, themeTriggers } from '../motion.js';
 import { useContent, useTransition, useSeo, Words, waLink, telLink, mailLink, isPlaceholder } from '../site.jsx';
 import EnquiryForm from '../components/EnquiryForm.jsx';
 import { WaIcon } from '../components/Layout.jsx';
-import birdFeedingAnimation from '../assets/lottie/bird-feeding.json';
 
 export default function Contact() {
   const c = useContent('contact'), s = useContent('settings');
@@ -39,23 +37,6 @@ export default function Contact() {
   const details = [['Address', s.address], ['Phone', s.phone, telLink(s)], ['WhatsApp', s.whatsapp, waLink(s)], ['Email', s.email, mailLink(s)], ['Business hours', s.hours]];
   const mapOk = !isPlaceholder(s.mapQuery);
 
-  // Lottie player handler: Play arrival once on load, then loop seamlessly on the feeding cycle
-  const handleDotLottie = dotLottie => {
-    if (!dotLottie) return;
-    let hasSwitchedToLoop = false;
-
-    dotLottie.addEventListener('frame', ({ currentFrame }) => {
-      // Once birds have arrived and completed the first feeding motion (~frame 380),
-      // lock playback to the seamless feeding loop (frames 297 - 380) so they NEVER fly away again
-      if (!hasSwitchedToLoop && currentFrame >= 380) {
-        hasSwitchedToLoop = true;
-        dotLottie.setSegment(297, 380);
-        dotLottie.setLoop(true);
-        dotLottie.play();
-      }
-    });
-  };
-
   return (
     <div ref={root}>
       <section className="phead" data-theme="light">
@@ -70,15 +51,6 @@ export default function Contact() {
             <EnquiryForm copy={c} initialProduct={params.get('product') || ''} initialType={params.get('type') || ''} />
           </div>
           <aside className="cside dark">
-            {/* Birds perched naturally on top right of the card: Fly in once on load, then loop purely on feeding */}
-            <div className="cside__bird-wrap" aria-hidden="true" title="Bird Feeding">
-              <DotLottieReact
-                data={birdFeedingAnimation}
-                autoplay
-                dotLottieRefCallback={handleDotLottie}
-                className="cside__bird-lottie"
-              />
-            </div>
             <h2 className="cform__t">Contact details</h2>
             <dl className="cdl">
               {details.map(([k, v, href]) => (

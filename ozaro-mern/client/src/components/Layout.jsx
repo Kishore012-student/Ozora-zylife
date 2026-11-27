@@ -22,7 +22,7 @@ export default function Layout({ children }) {
 
   /* smooth scroll + nav hide-on-scroll */
   useEffect(() => {
-    startLenis();
+    const lenisTimer = setTimeout(() => startLenis(), 0);
     let lastY = 0;
     const t = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: self => {
       const y = self.scroll();
@@ -33,14 +33,20 @@ export default function Layout({ children }) {
       }
       lastY = y;
     } });
-    return () => t.kill();
+    return () => { clearTimeout(lenisTimer); t.kill(); };
   }, []);
 
   const revealCurtain = useCallback(intro => {
-    const panels = curtain.current.querySelectorAll('i');
+    const panels = curtain.current?.querySelectorAll('i');
+    if (!panels || !panels.length) {
+      st.current.covered = false;
+      st.current.busy = false;
+      intro?.();
+      return;
+    }
     gsap.timeline({ onComplete: () => { st.current.covered = false; st.current.busy = false; gsap.set(panels, { yPercent: 100 }); } })
-      .to([...panels].reverse(), { yPercent: -100, duration: 0.75, stagger: 0.08, ease: 'expo.inOut' })
-      .add(() => intro?.(), '-=.45');
+      .to([...panels].reverse(), { yPercent: -100, duration: 0.35, stagger: 0.04, ease: 'power2.inOut' })
+      .add(() => intro?.(), '-=.2');
   }, []);
 
   /* pages call this once their DOM + triggers are ready */
@@ -63,14 +69,37 @@ export default function Layout({ children }) {
     const s = st.current;
     setMenuOpen(false);
     const target = typeof to === 'string' ? to : `${to.pathname || ''}${to.search || ''}`;
+    const targetPath = target.split('?')[0];
+    const currentPath = location.pathname;
+
+    // Same path navigation (e.g. from footer to Products category while on Products, or exact same URL)
+    if (targetPath === currentPath) {
+      navigate(to);
+      const l = getLenis();
+      if (l) l.scrollTo(0, { immediate: false, duration: 0.4 }); else window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     if (s.busy) return;
-    if (target === location.pathname + location.search) { getLenis()?.scrollTo(0, { duration: 1.4 }); return; }
     if (reduced) { navigate(to); return; }
     s.busy = true;
-    const panels = curtain.current.querySelectorAll('i');
-    gsap.timeline({ onComplete: () => { s.covered = true; navigate(to); setTimeout(() => s.covered && revealCurtain(), 5000); } })
-      .fromTo(panels, { yPercent: 100 }, { yPercent: 0, duration: 0.65, stagger: 0.08, ease: 'expo.inOut' });
-  }, [location.pathname, location.search, navigate, revealCurtain]);
+    const panels = curtain.current?.querySelectorAll('i');
+    if (!panels || !panels.length) {
+      navigate(to);
+      s.busy = false;
+      return;
+    }
+    gsap.timeline({
+      onComplete: () => {
+        s.covered = true;
+        navigate(to);
+        setTimeout(() => {
+          if (s.covered) revealCurtain();
+        }, 1500);
+      }
+    })
+      .fromTo(panels, { yPercent: 100 }, { yPercent: 0, duration: 0.3, stagger: 0.04, ease: 'power2.inOut' });
+  }, [location.pathname, navigate, revealCurtain]);
 
   /* reset scroll on every route change */
   useLayoutEffect(() => {
@@ -104,6 +133,16 @@ export default function Layout({ children }) {
 
   return (
     <TransCtx.Provider value={ctx}>
+      {/* Liquid-glass refraction filter — warps the navbar backdrop like real glass */}
+      <svg className="nav-liquid-defs" aria-hidden="true" focusable="false" width="0" height="0">
+        <filter id="nav-liquid" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.009 0.014" numOctaves="2" seed="8" result="warp">
+            <animate attributeName="baseFrequency" dur="20s" values="0.009 0.014;0.013 0.009;0.009 0.014" repeatCount="indefinite" />
+          </feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="warp" scale="6" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+
       <div className="curtain" ref={curtain} aria-hidden="true"><i /><i /></div>
 
       <header className="nav" ref={navRef}>

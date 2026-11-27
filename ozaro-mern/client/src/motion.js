@@ -85,6 +85,6 @@ export function themeTriggers(root) {
   set(false);
   root.querySelectorAll('[data-theme]').forEach(sec => {
     const tg = sec.parentElement?.classList.contains('pin-spacer') ? sec.parentElement : sec;
-    ScrollTrigger.create({ trigger: tg, start: 'top 40px', end: 'bottom 40px', onToggle: s => s.isActive && set(sec.dataset.theme === 'dark') });
+    ScrollTrigger.create({ trigger: tg, start: 'top 40px', end: 'bottom 40px', onToggle: s => set(s.isActive && sec.dataset.theme === 'dark') });
   });
 }

@@ -1,0 +1,13 @@
+fileType: momentic/test/v2
+id: contact-page-full
+name: Contact Page & Enquiry Form
+description: Verify Contact information, address, phone, WhatsApp and general enquiry form
+steps:
+  - navigate:
+      url: http://localhost:8000/contact
+  - assert:
+      that: "Contact headline 'Let's talk' is visible"
+  - assert:
+      that: "Contact details with Phone, WhatsApp, Email, or Address are present"
+  - assert:
+      that: "Enquiry form is displayed on the page"

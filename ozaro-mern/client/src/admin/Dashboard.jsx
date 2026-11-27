@@ -14,7 +14,7 @@ export default function Dashboard() {
       <div className="ahead"><h1>Dashboard</h1><Link className="abtn abtn--primary" to="/admin/products/new">+ Add product</Link></div>
       <div className="astats">
         <Link to="/admin/products" className="astat"><b>{s.total}</b><span>Products</span><small>{s.published} published · {s.drafts} drafts</small></Link>
-        <Link to="/admin/products" className="astat"><b>{cat('Allopathy')} / {cat('Ayurveda')}</b><span>Allopathy / Ayurveda</span><small>{s.featured} featured on home</small></Link>
+        <Link to="/admin/products" className="astat"><b>{cat('Allopathy')} / {cat('Ayurveda')} / {cat('Personal Care')}</b><span>Allopathy / Ayurveda / Personal Care</span><small>{s.featured} featured on home</small></Link>
         <Link to="/admin/enquiries" className="astat astat--o"><b>{s.newEnquiries}</b><span>New enquiries</span><small>{s.enquiries} total</small></Link>
         <Link to="/admin/certifications" className="astat"><b>{s.credentials}</b><span>Certificates &amp; licences</span><small>Shown on Certifications page</small></Link>
       </div>

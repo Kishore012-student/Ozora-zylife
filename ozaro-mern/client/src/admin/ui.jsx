@@ -37,10 +37,17 @@ export function UiProvider({ children }) {
 }
 
 /* ---------- form controls ---------- */
-export function Field({ label, hint, children, wide }) {
+export function Field({ label, hint, children, wide, count, max }) {
   return (
     <label className={`afld ${wide ? 'afld--wide' : ''}`}>
-      <span className="afld__l">{label}</span>
+      <span className="afld__l">
+        <span>{label}</span>
+        {typeof max === 'number' && (
+          <span className={`afld__count ${(count || 0) >= max ? 'afld__count--max' : ''}`}>
+            {count || 0}/{max}
+          </span>
+        )}
+      </span>
       {children}
       {hint && <small className="afld__h">{hint}</small>}
     </label>

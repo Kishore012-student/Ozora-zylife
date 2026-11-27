@@ -33,7 +33,10 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true }));
+app.use(cors({
+  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true,
+  allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Download-Token', 'X-Recovery-Secret'],
+}));
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('dev'));
 

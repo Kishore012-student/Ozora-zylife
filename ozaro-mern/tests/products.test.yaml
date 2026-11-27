@@ -1,0 +1,13 @@
+fileType: momentic/test/v2
+id: products-filter
+name: Products Page & Filter
+description: Test product filtering by Allopathy, Homeopathy, and Personal Care
+steps:
+  - navigate:
+      url: http://localhost:8000/products
+  - assert:
+      that: "Product filter tabs All, Allopathy, Homeopathy, Personal Care are present"
+  - click:
+      on: "Homeopathy tab"
+  - assert:
+      that: "Filtered products belong to Homeopathy"
